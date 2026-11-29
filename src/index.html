@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Chat Demo" />
@@ -14,6 +15,57 @@
     <title>Chat Demo</title>
   </head>
   <body>
+    <!--
+      首屏主题预置。
+
+      样式表与脚本（主包 476KB）加载完成前，浏览器会先绘制一帧：
+      此时 body 还没有任何主题属性，深色系统下会先闪一帧白色。
+      这段内联脚本在解析到 body 开头时就按已保存的偏好——没保存过则跟随系统——
+      把属性设好，让首帧直接是对的颜色。
+
+      设置的属性与 src/app/theme.ts 里的 applyTheme / syncAccent / syncGlass 完全一致，
+      主包执行后重复设同样的值，不会产生任何视觉跳变。
+    -->
+    <script>
+      ;(function () {
+        try {
+          var saved = localStorage.getItem('chat-demo:theme-preference')
+          var preference = saved === 'light' || saved === 'dark' ? saved : 'system'
+          var dark =
+            preference === 'dark' ||
+            (preference === 'system' &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches)
+
+          var accent = localStorage.getItem('chat-demo:accent-color')
+          var body = document.body
+
+          body.classList.add(dark ? 'dark' : 'light')
+          if (dark) {
+            body.setAttribute('data-ds-dark-theme', 'dark')
+          }
+          if (accent && accent !== 'mono') {
+            body.setAttribute('data-ds-accent', accent)
+          }
+          if (localStorage.getItem('chat-demo:frosted-glass') === 'false') {
+            body.setAttribute('data-ds-glass', 'off')
+          }
+
+          document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
+
+          /*
+            移动端浏览器栏的颜色在 <head> 里就定死了，样式表此时还没应用，
+            读不到计算样式，所以这里用默认（黑白配）的画布色近似一下。
+            主包加载后的 syncPageBackground 会按实际强调色覆盖成精确值。
+          */
+          var meta = document.querySelector('meta[name="theme-color"]')
+          if (meta) {
+            meta.setAttribute('content', dark ? '#151517' : '#ffffff')
+          }
+        } catch (error) {
+          /* 隐私模式等场景下 localStorage 可能不可用：保持默认浅色即可 */
+        }
+      })()
+    </script>
     <div id="root"></div>
   </body>
 </html>
