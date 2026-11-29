@@ -1,7 +1,9 @@
+import clsx from 'clsx'
 import { useEffect } from 'react'
 import { useTranslate } from '../i18n/index.js'
 import { useSettings } from '../services/settings.js'
 import { useIsMobile, useMobileViewport, usePreventPageScroll } from './viewport.js'
+import { useComposerTransition } from './useComposerTransition.js'
 import {
   bindChatPersistence,
   initChat,
@@ -51,6 +53,8 @@ export const App = () => {
   const activeId = useChatStore((state) => state.activeId)
 
   usePreventPageScroll(isMobile)
+  // 首页输入框滑到会话底部输入框位置的过渡
+  useComposerTransition(activeId)
 
   useEffect(() => {
     document.documentElement.lang = locale
@@ -76,7 +80,19 @@ export const App = () => {
   return (
     <>
       <div ref={frameRef} className={styles.frame}>
-        {isMobile ? <MobileSider /> : siderCollapsed ? null : <Sider />}
+        {/* 侧栏保持挂载，用类名驱动宽度动画；直接卸载会瞬间消失，没有过渡过程 */}
+        {isMobile ? (
+          <MobileSider />
+        ) : (
+          <div
+            className={clsx(styles.siderSlot, siderCollapsed && styles.siderSlotCollapsed)}
+            // 收起后不可聚焦、不可点击，避免键盘 Tab 进入被裁切的侧栏
+            {...{ inert: siderCollapsed ? '' : undefined }}
+            aria-hidden={siderCollapsed || undefined}
+          >
+            <Sider />
+          </div>
+        )}
         <main className={styles.main}>
           {saveError ? (
             <div className={styles.saveError} role="alert">

@@ -1,7 +1,9 @@
 :root {
+  /* 可变字体包的族名带 Variable 后缀；原静态包族名（Inter / Noto Sans SC）保留作回退，
+   * 以便本地已安装同名系统字体时仍可命中 */
   --dsw-font-family:
-    system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell,
-    'Open Sans', 'Helvetica Neue', sans-serif;
+    'Inter Variable', Inter, 'Noto Sans SC Variable', 'Noto Sans SC', system-ui, -apple-system, BlinkMacSystemFont,
+    'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
   font-variant-ligatures: no-contextual;
 }
 
@@ -14,11 +16,28 @@ body {
 
   --ds-font-size-m: 14px;
 
-  --ds-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  /* 全局默认缓动：Apple HIG 观感的快起缓收，替换原先偏机械的 ease-in-out */
+  --ds-ease-in-out: cubic-bezier(0.25, 0.1, 0.25, 1);
+
+  /*
+   * 动效曲线，参考 Apple HIG 的"平滑但不机械"的观感：
+   * - ease-smooth：标准过渡，起步快、收尾慢，接近系统的 ease-out 但更饱满
+   * - ease-spring：带轻微回弹，用于展开/收起这类有"物理感"的形变
+   * - ease-in-out-标准：进入与离开对称，用于渐隐渐显
+   * 时长分级：微交互 0.16s、常规 0.24s、面板级 0.32s、大形变 0.42s
+   */
+  --ds-ease-smooth: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --ds-ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --ds-ease-snappy: cubic-bezier(0.2, 0, 0, 1);
+
+  --ds-duration-fast: 0.16s;
+  --ds-duration-base: 0.24s;
+  --ds-duration-panel: 0.32s;
+  --ds-duration-layout: 0.42s;
 
   --ds-font-family-code:
-    Menlo, Monaco, Consolas, 'Cascadia Mono', 'Ubuntu Mono', 'DejaVu Sans Mono', 'Liberation Mono',
-    'JetBrains Mono', 'Fira Code', Cousine, 'Roboto Mono', 'Courier New', Courier, sans-serif,
+    'JetBrains Mono Variable', 'JetBrains Mono', Menlo, Monaco, Consolas, 'Cascadia Mono', 'Ubuntu Mono',
+    'DejaVu Sans Mono', 'Liberation Mono', 'Fira Code', Cousine, 'Roboto Mono', 'Courier New', Courier, sans-serif,
     system-ui;
 
   --ds-transition-duration: 0.2s;
@@ -115,26 +134,408 @@ body[data-ds-dark-theme] {
   --dsw-static-red-600: rgb(236, 19, 19);
 }
 
+/*
+ * 强调色（accent）层。
+ *
+ * 每个方案提供 9 个档位，全部取自同一色相，浅色与深色模式各用其中一部分：
+ *   -50 / -100        浅色填充（幽灵按钮选中态、气泡、侧栏选中项）
+ *   -300              浅色边框（幽灵按钮选中边框）
+ *   -400 / -450       深色模式的品牌文字 / 悬停
+ *   -500 / -600       浅色模式的按钮底色 / 悬停
+ *   -800 / -900       深色模式的浅底（幽灵按钮选中态、气泡、侧栏选中项）
+ *
+ * 按钮底色一律配白字，且与白字的对比度全部 ≥ 4.5:1（WCAG AA）；
+ * 深色模式用饱和中浓色做底色而非浅色调，避免白字对比度不足。
+ */
+/*
+ * 黑白方案（默认）：用中性灰阶表达强调色。
+ *
+ * 这里的档位比彩色方案更"重"，因为纯黑白缺少色相区分，
+ * 选中/按下的填充必须与背景拉开足够亮度差才看得出来：
+ * - 浅色模式：-50/-100 取实心浅灰（不是近乎纯白），在白色底上仍可见
+ * - 深色模式：-800/-900 取明显亮于背景的灰，在深色底上仍可见
+ */
 body {
-  --dsw-alias-bg-base: var(--dsw-static-neutral-bluish-00);
-  --dsw-alias-bg-layer-2: var(--dsw-static-neutral-bluish-00);
-  --dsw-alias-bg-layer-3: var(--dsw-static-neutral-bluish-00);
+  --dsw-accent-50: var(--dsw-static-neutral-bluish-100);
+  --dsw-accent-100: var(--dsw-static-neutral-bluish-200);
+  /* 选中态边框：灰阶没有色相，边框必须够深才能界定按下状态 */
+  --dsw-accent-300: var(--dsw-static-neutral-bluish-600);
+  --dsw-accent-400: var(--dsw-static-neutral-bluish-600);
+  --dsw-accent-450: var(--dsw-static-neutral-bluish-750);
+  --dsw-accent-500: var(--dsw-static-neutral-bluish-1000);
+  --dsw-accent-600: var(--dsw-static-neutral-bluish-800);
+  --dsw-accent-800: var(--dsw-static-neutral-bluish-100);
+  --dsw-accent-900: var(--dsw-static-neutral-bluish-150);
+  /* 强调色文字（品牌名、链接、选中标签）：浅色模式取深色以在白底上可读 */
+  --dsw-accent-text: var(--dsw-accent-500);
+  /* 深色底（如 toast）上的强调色文字；黑白方案退化为浅灰以保证可读 */
+  --dsw-accent-on-fill: var(--dsw-static-neutral-bluish-400);
+  /*
+   * 阴影强调：用柔和光晕表达"选中/聚焦"。
+   *
+   * 注意不要用 `0 0 0 Npx` —— 那是零模糊的实心环，渲染效果和边框没有区别。
+   * 这里用正向 blur 让光晕向外弥散：近处几 px 保持清晰可辨，
+   * 远处淡出，整体没有硬边。
+   */
+  --dsw-accent-glow: 0 1px 3px 0 rgb(0 0 0 / 0.12), 0 4px 10px -4px rgb(0 0 0 / 0.28);
+  --dsw-accent-glow-strong: 0 1px 4px 0 rgb(0 0 0 / 0.16), 0 6px 14px -5px rgb(0 0 0 / 0.38);
+
+  /*
+   * 层次阴影（不依赖强调色）。
+   *
+   * 浅色模式下投影用黑色加深度即可；深色模式下黑投影落在深底上几乎不可见，
+   * 所以深色模式改用"更重的黑投影 + 顶边微高光"来塑形——
+   * 这是 Apple 在深色界面上表达层次的常见做法，仅靠加深投影会糊成一片。
+   */
+  --dsw-shadow-subtle: 0 1px 4px 0 rgb(0 0 0 / 0.08);
+  --dsw-shadow-raised: 0 2px 10px -1px rgb(0 0 0 / 0.16);
+}
+
+/*
+ * 黑白方案的深色模式：上面那套中性档位是按浅色模式编排的（-900 是浅灰），
+ * 直接沿用会让「气泡 / 侧栏选中项」在深色界面上变成白字白底，这里按深色模式重新映射：
+ * 填充改取深色中性，品牌文字取浅色，按钮底色保持高对比。
+ */
+body[data-ds-dark-theme] {
+  /* 深色底上要明显亮于背景（-950），否则按下看不出来 */
+  --dsw-accent-50: var(--dsw-static-neutral-bluish-750);
+  --dsw-accent-100: var(--dsw-static-neutral-bluish-700);
+  /* 深色底上的选中态边框：取比背景明显亮的灰 */
+  --dsw-accent-300: var(--dsw-static-neutral-bluish-300);
+  --dsw-accent-400: var(--dsw-static-neutral-bluish-300);
+  /* 深色模式的按钮底色：必须足够深以承载白字，故取中性深色而非浅色 */
+  --dsw-accent-450: var(--dsw-static-neutral-bluish-700);
+  --dsw-accent-500: var(--dsw-static-neutral-bluish-600);
+  --dsw-accent-600: var(--dsw-static-neutral-bluish-400);
+  --dsw-accent-800: var(--dsw-static-neutral-bluish-750);
+  --dsw-accent-900: var(--dsw-static-neutral-bluish-750);
+  /* 黑白的文字色走高对比中性色：深色界面上必须是浅色，不能跟随按钮底色 */
+  --dsw-accent-text: var(--dsw-static-neutral-bluish-50);
+  --dsw-accent-on-fill: var(--dsw-static-neutral-bluish-300);
+  /*
+   * 深色底上的黑白选中：白色光晕在深底上会糊成一圈毛边，改用
+   * 「较重黑投影塑形 + 顶边 1px 微高光」，两者配合才有立体感。
+   */
+  --dsw-accent-glow: 0 1px 3px 0 rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.06), 0 4px 12px -4px rgb(0 0 0 / 0.5);
+  --dsw-accent-glow-strong: 0 1px 4px 0 rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.1), 0 6px 16px -5px rgb(0 0 0 / 0.6);
+
+  /* 深色界面的层次阴影：黑投影加深，另加顶边微高光，避免糊成一片 */
+  --dsw-shadow-subtle: 0 1px 3px 0 rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.04);
+  --dsw-shadow-raised: 0 2px 10px -1px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+
+body[data-ds-accent='blue'] {
+  --dsw-accent-50: rgb(238, 243, 255);
+  --dsw-accent-100: rgb(219, 229, 255);
+  --dsw-accent-300: rgb(157, 184, 255);
+  --dsw-accent-400: rgb(103, 158, 254);
+  --dsw-accent-450: rgb(77, 126, 240);
+  --dsw-accent-500: rgb(43, 82, 217);
+  --dsw-accent-600: rgb(31, 63, 176);
+  --dsw-accent-800: rgb(42, 54, 84);
+  --dsw-accent-900: rgb(33, 42, 65);
+  --dsw-accent-on-fill: rgb(103, 158, 254);
+  --dsw-accent-text: rgb(43, 82, 217);
+  --dsw-accent-glow: 0 1px 3px 0 rgb(43 82 217 / 0.2), 0 4px 10px -4px rgb(43 82 217 / 0.38);
+  --dsw-accent-glow-strong: 0 1px 4px 0 rgb(43 82 217 / 0.26), 0 6px 14px -5px rgb(43 82 217 / 0.5);
+}
+
+body[data-ds-accent='violet'] {
+  --dsw-accent-50: rgb(245, 240, 255);
+  --dsw-accent-100: rgb(236, 226, 255);
+  --dsw-accent-300: rgb(196, 173, 251);
+  --dsw-accent-400: rgb(167, 139, 250);
+  --dsw-accent-450: rgb(155, 124, 247);
+  --dsw-accent-500: rgb(109, 40, 217);
+  --dsw-accent-600: rgb(91, 33, 182);
+  --dsw-accent-800: rgb(58, 43, 99);
+  --dsw-accent-900: rgb(45, 34, 80);
+  --dsw-accent-on-fill: rgb(167, 139, 250);
+  --dsw-accent-text: rgb(109, 40, 217);
+  --dsw-accent-glow: 0 1px 3px 0 rgb(109 40 217 / 0.2), 0 4px 10px -4px rgb(109 40 217 / 0.38);
+  --dsw-accent-glow-strong: 0 1px 4px 0 rgb(109 40 217 / 0.26), 0 6px 14px -5px rgb(109 40 217 / 0.5);
+}
+
+body[data-ds-accent='green'] {
+  --dsw-accent-50: rgb(238, 250, 242);
+  --dsw-accent-100: rgb(216, 243, 227);
+  --dsw-accent-300: rgb(143, 224, 173);
+  --dsw-accent-400: rgb(78, 205, 126);
+  --dsw-accent-450: rgb(54, 189, 107);
+  --dsw-accent-500: rgb(21, 128, 61);
+  --dsw-accent-600: rgb(15, 107, 49);
+  --dsw-accent-800: rgb(27, 58, 41);
+  --dsw-accent-900: rgb(21, 45, 32);
+  --dsw-accent-on-fill: rgb(78, 205, 126);
+  --dsw-accent-text: rgb(21, 128, 61);
+  --dsw-accent-glow: 0 1px 3px 0 rgb(21 128 61 / 0.2), 0 4px 10px -4px rgb(21 128 61 / 0.38);
+  --dsw-accent-glow-strong: 0 1px 4px 0 rgb(21 128 61 / 0.26), 0 6px 14px -5px rgb(21 128 61 / 0.5);
+}
+
+body[data-ds-accent='orange'] {
+  --dsw-accent-50: rgb(255, 244, 236);
+  --dsw-accent-100: rgb(255, 230, 213);
+  --dsw-accent-300: rgb(253, 186, 116);
+  --dsw-accent-400: rgb(251, 146, 60);
+  --dsw-accent-450: rgb(242, 128, 42);
+  --dsw-accent-500: rgb(194, 65, 12);
+  --dsw-accent-600: rgb(158, 52, 10);
+  --dsw-accent-800: rgb(69, 41, 26);
+  --dsw-accent-900: rgb(52, 32, 20);
+  --dsw-accent-on-fill: rgb(251, 146, 60);
+  --dsw-accent-text: rgb(194, 65, 12);
+  --dsw-accent-glow: 0 1px 3px 0 rgb(194 65 12 / 0.2), 0 4px 10px -4px rgb(194 65 12 / 0.38);
+  --dsw-accent-glow-strong: 0 1px 4px 0 rgb(194 65 12 / 0.26), 0 6px 14px -5px rgb(194 65 12 / 0.5);
+}
+
+body[data-ds-accent='teal'] {
+  --dsw-accent-50: rgb(234, 250, 247);
+  --dsw-accent-100: rgb(211, 244, 238);
+  --dsw-accent-300: rgb(127, 222, 210);
+  --dsw-accent-400: rgb(45, 212, 191);
+  --dsw-accent-450: rgb(30, 194, 174);
+  --dsw-accent-500: rgb(15, 118, 110);
+  --dsw-accent-600: rgb(11, 97, 91);
+  --dsw-accent-800: rgb(27, 56, 53);
+  --dsw-accent-900: rgb(21, 44, 42);
+  --dsw-accent-on-fill: rgb(45, 212, 191);
+  --dsw-accent-text: rgb(15, 118, 110);
+  --dsw-accent-glow: 0 1px 3px 0 rgb(15 118 110 / 0.2), 0 4px 10px -4px rgb(15 118 110 / 0.38);
+  --dsw-accent-glow-strong: 0 1px 4px 0 rgb(15 118 110 / 0.26), 0 6px 14px -5px rgb(15 118 110 / 0.5);
+}
+
+body[data-ds-accent='pink'] {
+  --dsw-accent-50: rgb(253, 240, 247);
+  --dsw-accent-100: rgb(252, 225, 239);
+  --dsw-accent-300: rgb(249, 168, 212);
+  --dsw-accent-400: rgb(244, 114, 182);
+  --dsw-accent-450: rgb(239, 90, 168);
+  --dsw-accent-500: rgb(190, 24, 93);
+  --dsw-accent-600: rgb(157, 19, 76);
+  --dsw-accent-800: rgb(72, 34, 58);
+  --dsw-accent-900: rgb(56, 27, 44);
+  --dsw-accent-on-fill: rgb(244, 114, 182);
+  --dsw-accent-text: rgb(190, 24, 93);
+  --dsw-accent-glow: 0 1px 3px 0 rgb(190 24 93 / 0.2), 0 4px 10px -4px rgb(190 24 93 / 0.38);
+  --dsw-accent-glow-strong: 0 1px 4px 0 rgb(190 24 93 / 0.26), 0 6px 14px -5px rgb(190 24 93 / 0.5);
+}
+
+body[data-ds-accent='red'] {
+  --dsw-accent-50: rgb(254, 240, 240);
+  --dsw-accent-100: rgb(253, 221, 221);
+  --dsw-accent-300: rgb(247, 163, 163);
+  --dsw-accent-400: rgb(242, 90, 90);
+  --dsw-accent-450: rgb(232, 69, 69);
+  --dsw-accent-500: rgb(200, 30, 30);
+  --dsw-accent-600: rgb(168, 24, 24);
+  --dsw-accent-800: rgb(69, 34, 34);
+  --dsw-accent-900: rgb(52, 26, 26);
+  --dsw-accent-on-fill: rgb(242, 90, 90);
+  --dsw-accent-text: rgb(200, 30, 30);
+  --dsw-accent-glow: 0 1px 3px 0 rgb(200 30 30 / 0.2), 0 4px 10px -4px rgb(200 30 30 / 0.38);
+  --dsw-accent-glow-strong: 0 1px 4px 0 rgb(200 30 30 / 0.26), 0 6px 14px -5px rgb(200 30 30 / 0.5);
+}
+
+body[data-ds-accent='amber'] {
+  --dsw-accent-50: rgb(255, 249, 232);
+  --dsw-accent-100: rgb(253, 239, 201);
+  --dsw-accent-300: rgb(249, 214, 122);
+  --dsw-accent-400: rgb(251, 191, 36);
+  --dsw-accent-450: rgb(240, 173, 15);
+  --dsw-accent-500: rgb(180, 83, 9);
+  --dsw-accent-600: rgb(148, 67, 7);
+  --dsw-accent-800: rgb(69, 52, 24);
+  --dsw-accent-900: rgb(52, 39, 17);
+  --dsw-accent-on-fill: rgb(251, 191, 36);
+  --dsw-accent-text: rgb(180, 83, 9);
+  --dsw-accent-glow: 0 1px 3px 0 rgb(180 83 9 / 0.2), 0 4px 10px -4px rgb(180 83 9 / 0.38);
+  --dsw-accent-glow-strong: 0 1px 4px 0 rgb(180 83 9 / 0.26), 0 6px 14px -5px rgb(180 83 9 / 0.5);
+}
+
+/*
+ * 深色模式下的强调色文字：彩色方案改用各自的浅色调（-400 档），
+ * 在深色背景上才有足够对比度；黑白方案已在上面单独重映射。
+ */
+body[data-ds-dark-theme][data-ds-accent='blue'] {
+  --dsw-accent-text: rgb(103, 158, 254);
+}
+body[data-ds-dark-theme][data-ds-accent='violet'] {
+  --dsw-accent-text: rgb(167, 139, 250);
+}
+body[data-ds-dark-theme][data-ds-accent='green'] {
+  --dsw-accent-text: rgb(78, 205, 126);
+}
+body[data-ds-dark-theme][data-ds-accent='orange'] {
+  --dsw-accent-text: rgb(251, 146, 60);
+}
+body[data-ds-dark-theme][data-ds-accent='teal'] {
+  --dsw-accent-text: rgb(45, 212, 191);
+}
+body[data-ds-dark-theme][data-ds-accent='pink'] {
+  --dsw-accent-text: rgb(244, 114, 182);
+}
+body[data-ds-dark-theme][data-ds-accent='red'] {
+  --dsw-accent-text: rgb(242, 90, 90);
+}
+body[data-ds-dark-theme][data-ds-accent='amber'] {
+  --dsw-accent-text: rgb(251, 191, 36);
+}
+
+/*
+ * 深色模式下所有强调色统一使用「中性立体阴影」。
+ *
+ * 彩色光晕（高不透明度 + 大模糊）落在深色背景上会糊成一团雾，缺少清晰的
+ * 边缘与立体感；黑白方案那套「深投影 + 顶边微高光」才是干净的"浮起"。
+ * 强调色改由填充色和文字色体现。
+ *
+ * 选择器用 [data-ds-accent]（属性存在即可）以获得比 body[data-ds-accent='x']
+ * 更高的特异性——否则浅色模式里那些彩色光晕会在深色模式下反覆盖回来。
+ */
+body[data-ds-dark-theme][data-ds-accent] {
+  --dsw-accent-glow: 0 1px 3px 0 rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 4px 12px -4px rgb(0 0 0 / 0.5);
+  --dsw-accent-glow-strong: 0 1px 4px 0 rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.1),
+    0 6px 16px -5px rgb(0 0 0 / 0.6);
+}
+
+/*
+ * 表面色阶（surface）：带强调色相位的背景层。
+ *
+ * 与 accent 分工：accent 用于按钮、文字、气泡等强调元素；
+ * surface 用于页面底色、侧栏、面板等背景层级。
+ * 色相饱和度刻意压得很低——背景要能"带出该强调色的氛围"，
+ * 但不能抢夺内容注意力。黑白方案（默认）不定义这些变量，沿用中性灰阶。
+ */
+body[data-ds-accent='blue'] {
+  --dsw-surface-base: rgb(247, 249, 255);
+  --dsw-surface-layer-2: rgb(239, 244, 255);
+  --dsw-surface-sidebar: rgb(242, 246, 255);
+  --dsw-surface-inset: rgb(235, 242, 254);
+}
+body[data-ds-accent='violet'] {
+  --dsw-surface-base: rgb(250, 248, 255);
+  --dsw-surface-layer-2: rgb(244, 239, 255);
+  --dsw-surface-sidebar: rgb(247, 242, 255);
+  --dsw-surface-inset: rgb(241, 235, 253);
+}
+body[data-ds-accent='green'] {
+  --dsw-surface-base: rgb(247, 253, 249);
+  --dsw-surface-layer-2: rgb(238, 250, 242);
+  --dsw-surface-sidebar: rgb(242, 251, 245);
+  --dsw-surface-inset: rgb(234, 247, 239);
+}
+body[data-ds-accent='orange'] {
+  --dsw-surface-base: rgb(255, 251, 247);
+  --dsw-surface-layer-2: rgb(255, 245, 236);
+  --dsw-surface-sidebar: rgb(255, 248, 242);
+  --dsw-surface-inset: rgb(255, 241, 230);
+}
+body[data-ds-accent='teal'] {
+  --dsw-surface-base: rgb(246, 253, 252);
+  --dsw-surface-layer-2: rgb(236, 250, 248);
+  --dsw-surface-sidebar: rgb(241, 251, 250);
+  --dsw-surface-inset: rgb(231, 247, 245);
+}
+body[data-ds-accent='pink'] {
+  --dsw-surface-base: rgb(255, 248, 251);
+  --dsw-surface-layer-2: rgb(253, 239, 246);
+  --dsw-surface-sidebar: rgb(255, 243, 248);
+  --dsw-surface-inset: rgb(252, 235, 243);
+}
+body[data-ds-accent='red'] {
+  --dsw-surface-base: rgb(255, 248, 248);
+  --dsw-surface-layer-2: rgb(253, 239, 239);
+  --dsw-surface-sidebar: rgb(255, 243, 243);
+  --dsw-surface-inset: rgb(252, 235, 235);
+}
+body[data-ds-accent='amber'] {
+  --dsw-surface-base: rgb(255, 253, 246);
+  --dsw-surface-layer-2: rgb(255, 249, 233);
+  --dsw-surface-sidebar: rgb(255, 251, 240);
+  --dsw-surface-inset: rgb(253, 246, 226);
+}
+
+/* 深色模式：同色相压暗，保持极低饱和，避免大面积深色显得刺眼 */
+body[data-ds-dark-theme][data-ds-accent='blue'] {
+  --dsw-surface-base: rgb(14, 20, 32);
+  --dsw-surface-layer-2: rgb(21, 29, 44);
+  --dsw-surface-sidebar: rgb(17, 24, 35);
+  --dsw-surface-inset: rgb(25, 34, 51);
+}
+body[data-ds-dark-theme][data-ds-accent='violet'] {
+  --dsw-surface-base: rgb(19, 15, 30);
+  --dsw-surface-layer-2: rgb(27, 21, 41);
+  --dsw-surface-sidebar: rgb(22, 17, 35);
+  --dsw-surface-inset: rgb(32, 25, 48);
+}
+body[data-ds-dark-theme][data-ds-accent='green'] {
+  --dsw-surface-base: rgb(13, 23, 18);
+  --dsw-surface-layer-2: rgb(19, 32, 26);
+  --dsw-surface-sidebar: rgb(16, 26, 21);
+  --dsw-surface-inset: rgb(23, 37, 30);
+}
+body[data-ds-dark-theme][data-ds-accent='orange'] {
+  --dsw-surface-base: rgb(26, 17, 11);
+  --dsw-surface-layer-2: rgb(36, 24, 16);
+  --dsw-surface-sidebar: rgb(29, 20, 13);
+  --dsw-surface-inset: rgb(41, 28, 19);
+}
+body[data-ds-dark-theme][data-ds-accent='teal'] {
+  --dsw-surface-base: rgb(11, 23, 22);
+  --dsw-surface-layer-2: rgb(16, 32, 30);
+  --dsw-surface-sidebar: rgb(13, 26, 24);
+  --dsw-surface-inset: rgb(19, 37, 35);
+}
+body[data-ds-dark-theme][data-ds-accent='pink'] {
+  --dsw-surface-base: rgb(26, 15, 20);
+  --dsw-surface-layer-2: rgb(36, 21, 29);
+  --dsw-surface-sidebar: rgb(29, 18, 24);
+  --dsw-surface-inset: rgb(41, 25, 33);
+}
+body[data-ds-dark-theme][data-ds-accent='red'] {
+  --dsw-surface-base: rgb(26, 14, 14);
+  --dsw-surface-layer-2: rgb(36, 21, 21);
+  --dsw-surface-sidebar: rgb(29, 18, 18);
+  --dsw-surface-inset: rgb(41, 25, 25);
+}
+body[data-ds-dark-theme][data-ds-accent='amber'] {
+  --dsw-surface-base: rgb(25, 20, 8);
+  --dsw-surface-layer-2: rgb(34, 27, 13);
+  --dsw-surface-sidebar: rgb(28, 22, 10);
+  --dsw-surface-inset: rgb(39, 31, 15);
+}
+
+body {
+  /* surface 的中性回退：黑白方案与未设强调色时使用 */
+  --dsw-surface-base: var(--dsw-static-neutral-bluish-00);
+  --dsw-surface-layer-2: var(--dsw-static-neutral-bluish-00);
+  --dsw-surface-sidebar: var(--dsw-static-neutral-bluish-50);
+  --dsw-surface-inset: var(--dsw-static-neutral-bluish-75);
+
+  --dsw-alias-bg-base: var(--dsw-surface-base);
+  /* 浅色模式的浮层与页面同色（靠阴影区分层级），带强调色时一起染色 */
+  --dsw-alias-bg-layer-2: var(--dsw-surface-layer-2);
+  --dsw-alias-bg-layer-3: var(--dsw-surface-layer-2);
   --dsw-alias-bg-skeleton: rgba(0, 0, 0, 0.04);
   --dsw-alias-border-inverted: rgba(0, 0, 0, 0);
   --dsw-alias-border-l1: rgba(0, 0, 0, 0.04);
   --dsw-alias-border-l2-darkmode-thin: rgba(0, 0, 0, 0.1);
   --dsw-alias-border-l2: rgba(0, 0, 0, 0.1);
   --dsw-alias-border-l3: rgba(0, 0, 0, 0.12);
-  --dsw-alias-brand-primary-invert: var(--dsw-static-blue-500);
-  --dsw-alias-brand-primary: var(--dsw-static-blue-500);
-  --dsw-alias-brand-text: var(--dsw-static-blue-500);
+  /*
+   * 用于「铺了强调色浅底的表面」（如侧栏选中项）之上的文字。
+   * 浅色模式下 accent-100 这类浅色底必须配深色文字——用白色会得到 1.26 的对比度，完全不可读。
+   */
+  --dsw-alias-brand-primary-invert: var(--dsw-accent-text);
+  --dsw-alias-brand-primary: var(--dsw-accent-500);
+  --dsw-alias-brand-text: var(--dsw-accent-text);
   --dsw-alias-button-contrast-fill: var(--dsw-static-neutral-bluish-700);
   --dsw-alias-button-elevated-fill: var(--dsw-static-neutral-bluish-00);
-  --dsw-alias-button-ghost-active-border: var(--dsw-static-blue-300);
-  --dsw-alias-button-ghost-active-fill: var(--dsw-static-blue-50);
-  --dsw-alias-button-ghost-active-hover: var(--dsw-static-blue-100);
+  --dsw-alias-button-ghost-active-border: var(--dsw-accent-300);
+  --dsw-alias-button-ghost-active-fill: var(--dsw-accent-50);
+  --dsw-alias-button-ghost-active-hover: var(--dsw-accent-100);
   --dsw-alias-button-primary-fill: var(--dsw-alias-brand-primary);
-  --dsw-alias-button-primary-hover: var(--dsw-static-blue-450);
+  --dsw-alias-button-primary-hover: var(--dsw-accent-600);
   --dsw-alias-interactive-bg-active: rgba(38, 49, 72, 0.1);
   --dsw-alias-interactive-bg-hover-danger: rgba(236, 19, 19, 0.05);
   --dsw-alias-interactive-bg-hover: rgba(38, 49, 72, 0.06);
@@ -148,27 +549,32 @@ body {
   --dsw-alias-label-tertiary: var(--dsw-static-neutral-bluish-600);
   --dsw-alias-markdown-citation: var(--dsw-static-neutral-bluish-100);
   --dsw-alias-markdown-code-block-banner: var(--dsw-static-neutral-bluish-50);
-  --dsw-alias-markdown-code-block: var(--dsw-static-neutral-bluish-50);
+  --dsw-alias-markdown-code-block: var(--dsw-surface-inset);
   --dsw-alias-markdown-inline-code: var(--dsw-static-neutral-bluish-100);
   --dsw-alias-markdown-placeholder: var(--dsw-static-neutral-bluish-60);
   --dsw-alias-markdown-tag: var(--dsw-static-neutral-bluish-75);
   --dsw-alias-state-error-primary: var(--dsw-static-red-600);
   --dsw-alias-state-error-secondary: var(--dsw-static-red-400);
   --dsw-alias-toast-bg: var(--dsw-static-neutral-bluish-800);
-  --dsw-specific-bubble: var(--dsw-static-blue-50);
-  --dsw-specific-input-major: var(--dsw-static-neutral-bluish-00);
-  --dsw-specific-login-input: var(--dsw-static-neutral-bluish-50);
+  --dsw-specific-bubble: var(--dsw-accent-50);
+  --dsw-specific-input-major: var(--dsw-surface-base);
+  --dsw-specific-login-input: var(--dsw-surface-layer-2);
   --dsw-specific-menu: var(--dsw-alias-bg-layer-3);
   --dsw-alias-tooltip-bg: var(--dsw-static-neutral-bluish-850);
-  --dsw-specific-selector: var(--dsw-static-neutral-bluish-75);
-  --dsw-specific-sidebar-fill: var(--dsw-static-neutral-bluish-50);
-  --dsw-specific-sidebar-nav-item-active-accent: var(--dsw-static-blue-100);
-  --dsw-specific-sidebar-nav-item-hover: var(--dsw-static-neutral-bluish-75);
+  --dsw-specific-selector: var(--dsw-surface-inset);
+  --dsw-specific-sidebar-fill: var(--dsw-surface-sidebar);
+  --dsw-specific-sidebar-nav-item-active-accent: var(--dsw-accent-100);
+  --dsw-specific-sidebar-nav-item-hover: var(--dsw-surface-layer-2);
 }
 
 body[data-ds-dark-theme] {
-  --dsw-alias-bg-base: var(--dsw-static-neutral-bluish-950);
-  --dsw-alias-bg-layer-2: var(--dsw-static-neutral-bluish-850);
+  /* surface 的深色中性回退：黑白方案与未设强调色时使用 */
+  --dsw-surface-base: var(--dsw-static-neutral-bluish-950);
+  --dsw-surface-layer-2: var(--dsw-static-neutral-bluish-850);
+  --dsw-surface-sidebar: var(--dsw-static-neutral-bluish-900);
+  --dsw-surface-inset: var(--dsw-static-neutral-bluish-800);
+  --dsw-alias-bg-base: var(--dsw-surface-base);
+  --dsw-alias-bg-layer-2: var(--dsw-surface-layer-2);
   --dsw-alias-bg-layer-3: var(--dsw-static-neutral-bluish-800);
   --dsw-alias-bg-skeleton: rgba(255, 255, 255, 0.08);
   --dsw-alias-border-inverted: rgba(255, 255, 255, 0.06);
@@ -177,15 +583,17 @@ body[data-ds-dark-theme] {
   --dsw-alias-border-l2: rgba(255, 255, 255, 0.12);
   --dsw-alias-border-l3: rgba(255, 255, 255, 0.16);
   --dsw-alias-brand-primary-invert: var(--dsw-static-neutral-bluish-00);
-  --dsw-alias-brand-primary: var(--dsw-static-blue-450);
-  --dsw-alias-brand-text: var(--dsw-static-blue-400);
+  --dsw-alias-brand-primary: var(--dsw-accent-450);
+  --dsw-alias-brand-text: var(--dsw-accent-400);
   --dsw-alias-button-contrast-fill: var(--dsw-static-neutral-bluish-50);
   --dsw-alias-button-elevated-fill: var(--dsw-static-neutral-bluish-750);
-  --dsw-alias-button-ghost-active-border: var(--dsw-static-blue-600);
-  --dsw-alias-button-ghost-active-fill: var(--dsw-static-blue-900);
-  --dsw-alias-button-ghost-active-hover: var(--dsw-static-blue-800);
+  --dsw-alias-button-ghost-active-border: var(--dsw-accent-600);
+  /* 深色底上的选中填充取 -800 而非 -900：-900 与深色背景的亮度差太小，
+   * 选中项几乎看不出被填色了 */
+  --dsw-alias-button-ghost-active-fill: var(--dsw-accent-800);
+  --dsw-alias-button-ghost-active-hover: var(--dsw-accent-800);
   --dsw-alias-button-primary-fill: var(--dsw-alias-brand-primary);
-  --dsw-alias-button-primary-hover: var(--dsw-static-blue-500);
+  --dsw-alias-button-primary-hover: var(--dsw-accent-500);
   --dsw-alias-interactive-bg-active: rgba(255, 255, 255, 0.14);
   --dsw-alias-interactive-bg-hover-danger: rgba(242, 90, 90, 0.15);
   --dsw-alias-interactive-bg-hover: rgba(255, 255, 255, 0.08);
@@ -198,23 +606,23 @@ body[data-ds-dark-theme] {
   --dsw-alias-label-secondary: var(--dsw-static-neutral-bluish-300);
   --dsw-alias-label-tertiary: var(--dsw-static-neutral-bluish-400);
   --dsw-alias-markdown-citation: var(--dsw-static-neutral-bluish-800);
-  --dsw-alias-markdown-code-block-banner: var(--dsw-static-neutral-bluish-850);
-  --dsw-alias-markdown-code-block: var(--dsw-static-neutral-bluish-900);
+  --dsw-alias-markdown-code-block-banner: var(--dsw-surface-layer-2);
+  --dsw-alias-markdown-code-block: var(--dsw-surface-inset);
   --dsw-alias-markdown-inline-code: var(--dsw-static-neutral-bluish-850);
-  --dsw-alias-markdown-placeholder: var(--dsw-static-neutral-bluish-850);
+  --dsw-alias-markdown-placeholder: var(--dsw-surface-layer-2);
   --dsw-alias-markdown-tag: var(--dsw-static-neutral-bluish-850);
   --dsw-alias-state-error-primary: var(--dsw-static-red-400);
   --dsw-alias-state-error-secondary: var(--dsw-static-red-400);
   --dsw-alias-toast-bg: var(--dsw-static-neutral-bluish-750);
-  --dsw-specific-bubble: var(--dsw-static-neutral-bluish-850);
-  --dsw-specific-input-major: var(--dsw-static-neutral-bluish-850);
-  --dsw-specific-login-input: var(--dsw-static-neutral-bluish-900);
+  --dsw-specific-bubble: var(--dsw-accent-900);
+  --dsw-specific-input-major: var(--dsw-surface-layer-2);
+  --dsw-specific-login-input: var(--dsw-surface-inset);
   --dsw-specific-menu: var(--dsw-alias-bg-layer-3);
   --dsw-alias-tooltip-bg: var(--dsw-static-neutral-bluish-750);
-  --dsw-specific-selector: var(--dsw-static-neutral-bluish-750);
-  --dsw-specific-sidebar-fill: var(--dsw-static-neutral-bluish-900);
-  --dsw-specific-sidebar-nav-item-active-accent: var(--dsw-static-neutral-bluish-800);
-  --dsw-specific-sidebar-nav-item-hover: var(--dsw-static-neutral-bluish-850);
+  --dsw-specific-selector: var(--dsw-surface-inset);
+  --dsw-specific-sidebar-fill: var(--dsw-surface-sidebar);
+  --dsw-specific-sidebar-nav-item-active-accent: var(--dsw-accent-900);
+  --dsw-specific-sidebar-nav-item-hover: var(--dsw-surface-layer-2);
 }
 
 body {

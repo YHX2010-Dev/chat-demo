@@ -20,17 +20,21 @@ import { useChatStore } from '../../services/chat/store.js'
 import { regionCodes, getRegionName, provinces } from '../../services/location.js'
 import {
   isChineseBrowser,
+  setAccentColor,
+  setFrostedGlass,
   setLocale,
   setLocation,
   setThemePreference,
   setTtsVoice,
   useSettings,
+  type AccentColor,
   type ThemePreference,
 } from '../../services/settings.js'
 import { useTranslate, type TranslationKey, type TranslationMessage } from '../../i18n/index.js'
 import { Button } from '../base/Button.js'
 import { Modal } from '../base/Modal.js'
 import { Select } from '../base/Select.js'
+import { Switch } from '../base/Switch.js'
 import { showToast } from '../base/toastState.js'
 import { ApiKeyConfirm, ApiKeyField, useApiKeyEditor } from './ApiKeyField.js'
 import { closeSettings, useSettingsDialog, type SettingsSection } from './settingsDialogState.js'
@@ -97,6 +101,8 @@ const SettingsContent = () => {
           {section === 'general' ? (
             <>
               <ThemeSetting />
+              <AccentSetting />
+              <GlassSetting />
               <LocaleSetting />
               <TtsVoiceSetting />
               <LocationSetting />
@@ -390,6 +396,76 @@ const ThemeSetting = () => {
         ))}
       </div>
     </div>
+  )
+}
+
+/**
+ * 强调色方案列表。`swatch` 是该方案在**浅色模式**下的品牌色（与 theme.css 的 -500 档对应），
+ * 仅用于色块预览，不参与实际配色；实际配色由 body[data-ds-accent] 切换 token。
+ */
+const accentOptions: { value: AccentColor; label: TranslationKey; swatch: string | null }[] = [
+  { value: 'mono', label: 'avatarMenuSettingsDialogAccentMonoOption', swatch: null },
+  { value: 'blue', label: 'avatarMenuSettingsDialogAccentBlueOption', swatch: 'rgb(43, 82, 217)' },
+  { value: 'violet', label: 'avatarMenuSettingsDialogAccentVioletOption', swatch: 'rgb(109, 40, 217)' },
+  { value: 'green', label: 'avatarMenuSettingsDialogAccentGreenOption', swatch: 'rgb(21, 128, 61)' },
+  { value: 'orange', label: 'avatarMenuSettingsDialogAccentOrangeOption', swatch: 'rgb(194, 65, 12)' },
+  { value: 'teal', label: 'avatarMenuSettingsDialogAccentTealOption', swatch: 'rgb(15, 118, 110)' },
+  { value: 'pink', label: 'avatarMenuSettingsDialogAccentPinkOption', swatch: 'rgb(190, 24, 93)' },
+  { value: 'red', label: 'avatarMenuSettingsDialogAccentRedOption', swatch: 'rgb(200, 30, 30)' },
+  { value: 'amber', label: 'avatarMenuSettingsDialogAccentAmberOption', swatch: 'rgb(180, 83, 9)' },
+]
+
+/** 强调色项：标题下方一排色块，选中项带描边。 */
+const AccentSetting = () => {
+  const t = useTranslate()
+  const accentColor = useSettings((state) => state.accentColor)
+  const label = t('avatarMenuSettingsDialogAccentItemLabel')
+  return (
+    <div className={styles.theme}>
+      {label}
+      <div role="radiogroup" aria-label={label} className={styles.accentOptions}>
+        {accentOptions.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={accentColor === option.value}
+            aria-label={t(option.label)}
+            title={t(option.label)}
+            className={clsx(
+              styles.accentOption,
+              accentColor === option.value && styles.accentOptionSelected
+            )}
+            onClick={() => setAccentColor(option.value)}
+          >
+            <span
+              className={clsx(styles.accentSwatch, option.swatch === null && styles.accentSwatchMono)}
+              style={option.swatch === null ? undefined : { backgroundColor: option.swatch }}
+            />
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * 毛玻璃开关：关闭后弹窗回退成实色背景。
+ * 背景实时模糊在低端设备上会拖慢滚动与动画，所以给一个可关的入口。
+ */
+const GlassSetting = () => {
+  const t = useTranslate()
+  const frostedGlass = useSettings((state) => state.frostedGlass)
+  const label = t('avatarMenuSettingsDialogGlassItemLabel')
+  return (
+    <SettingCell
+      label={label}
+      status={null}
+      description={t('avatarMenuSettingsDialogGlassDescription')}
+      action={
+        <Switch checked={frostedGlass} label={label} onChange={setFrostedGlass} />
+      }
+    />
   )
 }
 

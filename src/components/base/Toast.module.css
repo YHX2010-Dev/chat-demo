@@ -21,8 +21,25 @@
   box-shadow:
     0 0 4px 2px rgba(0, 0, 0, 0.04),
     0 4px 16px 0 rgba(0, 0, 0, 0.1);
-  animation: enter 0.2s var(--ds-ease-in-out);
+  animation: enter var(--ds-duration-panel) var(--ds-ease-spring) backwards;
   pointer-events: none;
+}
+
+/* 退场：向上淡出并轻微缩小，与入场的弹入呼应 */
+.leaving {
+  animation: leave 0.18s var(--ds-ease-smooth) both;
+}
+
+@keyframes leave {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
 }
 
 /* 带图标时图标在左、文字左对齐，整体仍居中 */
@@ -44,7 +61,7 @@
 
 /* 整条提示不拦截点击，只有链接可点 */
 .link {
-  color: var(--dsw-static-blue-400);
+  color: var(--dsw-accent-on-fill);
   text-decoration: none;
   pointer-events: auto;
 
@@ -56,6 +73,11 @@
 @keyframes enter {
   from {
     opacity: 0;
-    transform: translateY(-8px);
+    transform: translateY(-8px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }

@@ -1,3 +1,38 @@
+/*
+ * 侧栏容器：承载 Sider 并驱动展开/收起的宽度动画。
+ *
+ * 收起时宽度过渡到 0 而不是卸载组件，这样才有"滑出"的过程。
+ * 内层 Sider 保持固定 261px，避免动画中内容被压扁变形；
+ * 容器 overflow: hidden 负责裁切。
+ */
+.siderSlot {
+  flex-shrink: 0;
+  overflow: hidden;
+  width: 261px;
+  height: 100%;
+  transition:
+    width var(--ds-duration-layout) var(--ds-ease-smooth),
+    opacity var(--ds-duration-base) var(--ds-ease-smooth);
+
+  & > * {
+    /* 让内层始终按展开态宽度布局，收起时只是被裁切 */
+    width: 261px;
+    flex-shrink: 0;
+  }
+}
+
+.siderSlotCollapsed {
+  width: 0;
+  opacity: 0;
+}
+
+/* 减少动态效果：直接切换，不做宽度过渡 */
+@media (prefers-reduced-motion: reduce) {
+  .siderSlot {
+    transition: none;
+  }
+}
+
 .frame {
   position: absolute;
   inset: 0;
@@ -18,6 +53,14 @@
   position: relative;
   flex: 1;
   min-height: 0;
+  /* 侧栏展开/收起时，内容区的重排跟随同一曲线，避免"侧栏滑完内容才跳" */
+  transition: transform var(--ds-duration-layout) var(--ds-ease-smooth);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .content {
+    transition: none;
+  }
 }
 
 .saveError {

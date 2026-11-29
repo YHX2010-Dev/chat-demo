@@ -17,7 +17,7 @@ pnpm install
 pnpm dev
 ```
 
-打开 http://localhost:8090 。
+打开 http://localhost:6767 。如果该端口被占用，可设置 `PORT` 换一个（例如 `PORT=7000 pnpm dev`）。
 
 生成静态产物：
 

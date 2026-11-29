@@ -37,10 +37,32 @@ body[data-ds-dark-theme] {
   --scroll-color-hover: rgba(255, 255, 255, 0.24);
 }
 
+/*
+ * 深浅色切换的过渡。
+ *
+ * 只过渡"面"（背景、边框、阴影、透明度），**不过渡文字颜色**：
+ * 黑白之间的文字色渐变必然经过灰色，切换瞬间会出现"字变灰"的观感。
+ * 文字瞬时切到目标色，背景平滑渐变，切换看起来更干净。
+ * 位移、尺寸等属性也不参与，避免布局跳动。
+ */
+body.change-theme,
 body.change-theme *,
 body.change-theme *::before,
 body.change-theme *::after {
-  transition: none !important;
+  transition-property: background-color, border-color, box-shadow, opacity !important;
+  transition-duration: var(--ds-duration-panel) !important;
+  transition-timing-function: var(--ds-ease-smooth) !important;
+  transition-delay: 0s !important;
+}
+
+/* 减少动态效果时不做任何过渡 */
+@media (prefers-reduced-motion: reduce) {
+  body.change-theme,
+  body.change-theme *,
+  body.change-theme *::before,
+  body.change-theme *::after {
+    transition: none !important;
+  }
 }
 
 @media not all and (min-width: 768px) {

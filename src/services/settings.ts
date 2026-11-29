@@ -7,11 +7,17 @@ export type Locale = 'zh-CN' | 'en-US'
 /** 主题偏好；默认跟随系统 */
 export type ThemePreference = 'light' | 'dark' | 'system'
 
-/** 本机设置，存 localStorage：API Key、语言、主题、位置、朗读音色、深度思考与智能搜索开关、侧边栏收起状态 */
+/** 强调色方案；默认无彩色（纯黑白） */
+export type AccentColor = 'mono' | 'blue' | 'violet' | 'green' | 'orange' | 'teal' | 'pink' | 'red' | 'amber'
+
+/** 本机设置，存 localStorage：API Key、语言、主题、强调色、毛玻璃、位置、朗读音色、深度思考与智能搜索开关、侧边栏收起状态 */
 type Settings = {
   apiKey: string | null
   locale: Locale
   themePreference: ThemePreference
+  accentColor: AccentColor
+  /** 弹窗是否使用毛玻璃效果；关闭后改为实色背景 */
+  frostedGlass: boolean
   location: UserLocation | null
   ttsVoice: TtsVoice
   thinking: boolean
@@ -24,6 +30,8 @@ const KEYS = {
   locale: 'chat-demo:locale',
   location: 'chat-demo:location',
   themePreference: 'chat-demo:theme-preference',
+  accentColor: 'chat-demo:accent-color',
+  frostedGlass: 'chat-demo:frosted-glass',
   ttsVoice: 'chat-demo:tts-voice',
   thinking: 'chat-demo:thinking',
   search: 'chat-demo:search',
@@ -84,6 +92,28 @@ const initialThemePreference = (): ThemePreference => {
   return saved === 'light' || saved === 'dark' ? saved : 'system'
 }
 
+/** 强调色可选值；用于持久化读回时的白名单校验 */
+export const ACCENT_COLORS: readonly AccentColor[] = [
+  'mono',
+  'blue',
+  'violet',
+  'green',
+  'orange',
+  'teal',
+  'pink',
+  'red',
+  'amber',
+] as const
+
+const isAccentColor = (value: string | null): value is AccentColor =>
+  value !== null && (ACCENT_COLORS as readonly string[]).includes(value)
+
+/** 未保存过时使用黑白（无彩色强调） */
+const initialAccentColor = (): AccentColor => {
+  const saved = read(KEYS.accentColor)
+  return isAccentColor(saved) ? saved : 'mono'
+}
+
 /** 未保存过时使用服务端默认音色 stella（海星） */
 const initialTtsVoice = (): TtsVoice => (read(KEYS.ttsVoice) === 'tide' ? 'tide' : 'stella')
 
@@ -92,6 +122,9 @@ export const useSettings = create<Settings>(() => ({
   locale: initialLocale(),
   location: initialLocation(),
   themePreference: initialThemePreference(),
+  accentColor: initialAccentColor(),
+  // 未保存过时默认开启（保持弹窗原有的毛玻璃观感）
+  frostedGlass: read(KEYS.frostedGlass) !== 'false',
   ttsVoice: initialTtsVoice(),
   thinking: read(KEYS.thinking) === 'true',
   search: read(KEYS.search) === 'true',
@@ -112,6 +145,16 @@ export const setLocation = (value: UserLocation | null) => {
 export const setThemePreference = (themePreference: ThemePreference) => {
   write(KEYS.themePreference, themePreference)
   useSettings.setState({ themePreference })
+}
+
+export const setAccentColor = (accentColor: AccentColor) => {
+  write(KEYS.accentColor, accentColor)
+  useSettings.setState({ accentColor })
+}
+
+export const setFrostedGlass = (frostedGlass: boolean) => {
+  write(KEYS.frostedGlass, String(frostedGlass))
+  useSettings.setState({ frostedGlass })
 }
 
 export const setTtsVoice = (ttsVoice: TtsVoice) => {

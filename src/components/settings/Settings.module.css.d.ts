@@ -21,6 +21,11 @@ declare const styles: {
   readonly "themeOptionSelected": string;
   readonly "description": string;
   readonly "error": string;
+  readonly "accentOptions": string;
+  readonly "accentOption": string;
+  readonly "accentSwatch": string;
+  readonly "accentSwatchMono": string;
+  readonly "accentOptionSelected": string;
   readonly "apiKey": string;
   readonly "apiKeySaved": string;
   readonly "apiKeyInput": string;

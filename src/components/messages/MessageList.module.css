@@ -34,4 +34,28 @@
   max-width: calc(100% - 40px);
   margin: 0 auto;
   padding-bottom: 24px;
+  /*
+   * 切换会话时按 session.id 重挂载，内容淡入 + 轻微上浮。
+   * 会话打开时内容需要先定到末尾，这个淡入同时掩盖了定位瞬间的位移，
+   * 观感上是"内容浮现"而不是"啪地跳到底部"。
+   */
+  animation: columnEnter var(--ds-duration-panel) var(--ds-ease-smooth) backwards;
+}
+
+@keyframes columnEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .column {
+    animation: none;
+  }
 }

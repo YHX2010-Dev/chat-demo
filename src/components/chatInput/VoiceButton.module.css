@@ -84,7 +84,7 @@
 .outline {
   position: absolute;
   display: flex;
-  color: var(--dsw-alias-brand-primary);
+  color: var(--dsw-alias-brand-text);
   animation: fadeOut 0.12s ease-out 0.14s both;
 }
 

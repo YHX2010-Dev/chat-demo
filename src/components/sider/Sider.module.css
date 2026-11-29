@@ -31,7 +31,9 @@
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--dsw-alias-brand-primary);
+  /* 文字用 brand-text：它跟随强调色但保证在浅/深背景上都可读，
+   * brand-primary 是按钮底色语义，深色模式下偏深，作文字会发灰 */
+  color: var(--dsw-alias-brand-text);
 }
 
 .newChat {
@@ -177,6 +179,26 @@
   align-items: center;
   gap: 16px;
   margin: 12px 0 0 16px;
+  /* 与侧栏收起同步淡入，带一点上浮，避免按钮"凭空出现" */
+  animation: collapsedEnter var(--ds-duration-panel) var(--ds-ease-smooth) backwards;
+}
+
+@keyframes collapsedEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collapsed {
+    animation: none;
+  }
 }
 
 .collapsedGroup {
@@ -198,12 +220,74 @@
   bottom: 0;
   left: 0;
   z-index: 800;
+  /* 移动端抽屉从左侧滑入 */
+  animation: drawerEnter var(--ds-duration-panel) var(--ds-ease-smooth) backwards;
+}
+
+@keyframes drawerEnter {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(0);
+  }
+}
+
+/* 退场：滑回左侧，与入场对称 */
+.drawerClosing {
+  animation: drawerExit var(--ds-duration-panel) var(--ds-ease-smooth) forwards;
+}
+
+@keyframes drawerExit {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(-100%);
+  }
 }
 
 .drawerMask {
   position: absolute;
   inset: 0;
   z-index: 799;
+  animation: maskEnter var(--ds-duration-panel) var(--ds-ease-smooth) backwards;
+}
+
+/* 退场时遮罩同步淡出，画面上不会出现"没有遮罩的抽屉" */
+.drawerMaskClosing {
+  animation: maskExit var(--ds-duration-panel) var(--ds-ease-smooth) forwards;
+}
+
+@keyframes maskExit {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes maskEnter {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer,
+  .drawerMask,
+  .drawerClosing,
+  .drawerMaskClosing {
+    animation: none;
+  }
 }
 
 .mobile {

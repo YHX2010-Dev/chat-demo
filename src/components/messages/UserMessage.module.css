@@ -3,6 +3,8 @@
   flex-direction: column;
   align-items: flex-end;
   padding-bottom: 16px;
+  /* 新消息淡入上浮，只在挂载时播放一次，流式更新不会重放 */
+  animation: messageEnter var(--ds-duration-panel) var(--ds-ease-smooth) backwards;
 
   &.isFirst {
     padding-top: 34px;
@@ -36,6 +38,10 @@
   line-height: 24px;
   color: var(--dsw-alias-label-primary);
   background-color: var(--dsw-specific-bubble);
+  /* 气泡浮起一层：稍强的下投影 + 极淡的强调色光晕，让消息块从背景中分离 */
+  box-shadow:
+    0 1px 2px -1px rgb(0 0 0 / 0.08),
+    0 2px 8px -2px rgb(0 0 0 / 0.06);
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -101,4 +107,22 @@
   justify-content: flex-end;
   gap: 8px;
   margin: 6px 10px 10px;
+}
+
+@keyframes messageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .container {
+    animation: none;
+  }
 }

@@ -129,6 +129,18 @@ export const useAnchoredPosition = <T extends HTMLElement, F extends HTMLElement
       return
     }
     const rect = anchor.getBoundingClientRect()
+    /*
+     * 锚点尺寸为 0 时放弃更新，保留上一次的可靠位置。
+     *
+     * 典型场景：触发按钮只在 hover 时显示（如会话项的「更多」按钮用 display: none 隐藏）。
+     * 菜单打开后鼠标移向菜单会离开该行，按钮随即隐藏、锚点塌缩成 0×0；
+     * 此时 ResizeObserver 会带着零矩形触发一次测量，浮层会跳到视口左上角
+     * （clampLeft 只保底 8px、top 退化成 offset）。零尺寸的锚点没有有意义的位置，
+     * 忽略它比按它重算更正确。
+     */
+    if (rect.width === 0 && rect.height === 0) {
+      return
+    }
     const spaceAbove = rect.top - offset - VIEWPORT_PADDING
     const spaceBelow = window.innerHeight - rect.bottom - offset - VIEWPORT_PADDING
 

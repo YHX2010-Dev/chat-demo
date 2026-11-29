@@ -60,12 +60,24 @@ export const MessageList = ({
     setPreviousVersions(versions)
   }
   const lastMessageId = messages.at(-1)?.id
-  const scrollToBottom = useCallback(() => {
+  /**
+   * 滚到底部。
+   *
+   * `smooth` 用于切换会话这类"整段位移"：直接跳会让用户看到内容瞬移，
+   * 平滑滚动则清晰交代了"当前位于末尾"。
+   * 流式输出期间必须保持瞬时（每帧都在跟随），否则会累积成滞后的动画队列。
+   */
+  const scrollToBottom = useCallback((options?: { smooth?: boolean }) => {
     const el = scrollRef.current
-    if (el && stickyRef.current) {
-      el.scrollTop = el.scrollHeight
-      scrollTopRef.current = el.scrollTop
+    if (!el || !stickyRef.current) {
+      return
     }
+    if (options?.smooth) {
+      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
+    } else {
+      el.scrollTop = el.scrollHeight
+    }
+    scrollTopRef.current = el.scrollTop
   }, [])
 
   // 内容、键盘和输入框高度变化时，继续遵循当前跟随状态。
@@ -75,7 +87,8 @@ export const MessageList = ({
     if (!content || !scroll) {
       return
     }
-    const observer = new ResizeObserver(scrollToBottom)
+    // ResizeObserver 会把 entries 作为首参传入，这里包一层避免被当成 options
+    const observer = new ResizeObserver(() => scrollToBottom())
     observer.observe(content)
     observer.observe(scroll)
     return () => observer.disconnect()
@@ -145,7 +158,8 @@ export const MessageList = ({
     <ScrollToBottomContext.Provider value={scrollToBottom}>
       <div ref={isMobile ? undefined : scrollRef} className={styles.container}>
         <div ref={isMobile ? scrollRef : undefined} className={styles.scroll}>
-          <div ref={contentRef} className={styles.column}>
+          {/* 按会话 id 重挂载：切换会话时内容淡入，掩盖滚动定位与后续布局调整造成的位移 */}
+          <div key={session.id} ref={contentRef} className={styles.column}>
             {messages.map((message, index) =>
               message.role === 'user' ? (
                 <UserMessage

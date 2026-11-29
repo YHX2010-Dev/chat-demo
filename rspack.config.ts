@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import fs, { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from '@rspack/cli'
@@ -7,6 +7,10 @@ import { rspack, type Configuration } from '@rspack/core'
 const dev = process.env.NODE_ENV !== 'production'
 const targets = ['chrome >= 105', 'edge >= 105', 'safari >= 16', 'firefox >= 110']
 const root = path.dirname(fileURLToPath(import.meta.url))
+
+/** 开发服务器端口；8080/8090 等常用端口在开发机上容易被各种客户端占用 */
+const DEV_SERVER_PORT = 6767
+
 const { version } = JSON.parse(
   readFileSync(new URL('./package.json', import.meta.url), 'utf8')
 ) as { version: string }
@@ -21,6 +25,66 @@ type ConfigOptions = {
   apiOrigin?: string
   /** 开发服务器配置，支持本地接口代理 */
   devServer?: Configuration['devServer']
+}
+
+/**
+ * 基于构建产物生成 Service Worker。
+ *
+ * 用 emitAsset 而不是直接写文件：dev server 只从内存读取资源，
+ * 直接写磁盘会导致开发模式下 /sw.js 404，且不在 compilation.assets 里。
+ *
+ * 预缓存清单在 processAssets 末尾生成——此时 HtmlRspackPlugin 与 CopyRspackPlugin
+ * 的输出已经就绪，可以从 assets 里直接枚举真实文件名。
+ *
+ * 预缓存只包含应用外壳（HTML、入口 JS/CSS、manifest、图标），
+ * 字体等大量静态资源体积过大（>20MB），改由运行时缓存按需下载。
+ */
+class ServiceWorkerPlugin {
+  apply(compiler: import('@rspack/core').Compiler) {
+    const { RawSource } = compiler.rspack.sources
+
+    compiler.hooks.thisCompilation.tap('ServiceWorkerPlugin', (compilation) => {
+      compilation.hooks.processAssets.tap(
+        {
+          name: 'ServiceWorkerPlugin',
+          // REPORT 阶段：所有插件的产物都已写入 compilation.assets
+          stage: compiler.rspack.Compilation.PROCESS_ASSETS_STAGE_REPORT,
+        },
+        () => {
+          const files = Object.keys(compilation.assets)
+          // 图标由 CopyRspackPlugin 复制，运行时资源由各插件陆续产出；
+          // 这里额外把复制插件的源文件也纳入清单，避免依赖插件间的执行顺序
+          for (const icon of fs.readdirSync(path.resolve(root, 'src/static/icon'))) {
+            if (icon.endsWith('.png')) {
+              files.push(`static/icon/${icon}`)
+            }
+          }
+          if (!files.includes('manifest.webmanifest')) {
+            files.push('manifest.webmanifest')
+          }
+
+          // 开发模式下文件名不带 contenthash，路径规则保持一致
+          const precache = [...new Set(files)].filter(
+            (file) =>
+              file === 'index.html' ||
+              file === 'manifest.webmanifest' ||
+              (/^static\/css\/[^/]+\.css$/.test(file) && !file.startsWith('static/css/async/')) ||
+              (/^static\/js\/[^/]+\.js$/.test(file) && !file.startsWith('static/js/async/')) ||
+              /^static\/icon\/.+\.png$/.test(file)
+          )
+
+          const manifest = precache.map((file) => `./${file}`)
+
+          const template = fs.readFileSync(path.resolve(root, 'src/sw.js'), 'utf8')
+          const source = template
+            .replace('__SW_VERSION__', `${version}-${Date.now()}`)
+            .replace('__PRECACHE_MANIFEST__', JSON.stringify(manifest, null, 2))
+
+          compilation.emitAsset('sw.js', new RawSource(source))
+        }
+      )
+    })
+  }
 }
 
 /** 创建构建配置，支持自定义 API 地址和开发服务器选项 */
@@ -54,6 +118,13 @@ export const createConfig = ({
     parser: { 'css/module': { namedExports: false } },
     generator: { 'css/module': { localIdentName: '[local]-[hash:6]' } },
     rules: [
+      // 过滤 @font-face 的旧格式回退，必须在 lightningcss 处理之前执行，
+      // 否则被移除的 woff/ttf 已经作为资源输出到产物里了
+      {
+        test: /\.css$/,
+        enforce: 'pre',
+        loader: path.resolve(root, 'scripts/drop-legacy-font-formats.mjs'),
+      },
       { test: /\.module\.css$/, type: 'css/module', use: [cssLoader] },
       { test: /\.css$/, exclude: /\.module\.css$/, type: 'css', use: [cssLoader] },
       {
@@ -80,13 +151,29 @@ export const createConfig = ({
       scriptLoading: 'defer',
       meta: { 'application-version': version },
     }),
-    new rspack.DefinePlugin({ __API_ORIGIN__: JSON.stringify(apiOrigin) }),
-    new rspack.CopyRspackPlugin({
-      patterns: [{ from: path.resolve(root, 'LICENSE'), to: 'LICENSE', toType: 'file' }],
+    new rspack.DefinePlugin({
+      __API_ORIGIN__: JSON.stringify(apiOrigin),
+      // 开发模式下不注册 Service Worker，避免缓存干扰热更新
+      __DEV__: JSON.stringify(dev),
     }),
+    new rspack.CopyRspackPlugin({
+      patterns: [
+        { from: path.resolve(root, 'LICENSE'), to: 'LICENSE', toType: 'file' },
+        // PWA 图标与 manifest 原样发布
+        { from: path.resolve(root, 'src/static'), to: 'static', toType: 'dir' },
+        { from: path.resolve(root, 'src/manifest.webmanifest'), to: 'manifest.webmanifest', toType: 'file' },
+      ],
+    }),
+    // 依赖上面复制的结果，必须排在 CopyRspackPlugin 之后
+    new ServiceWorkerPlugin(),
   ],
   performance: { hints: false },
-  devServer: { port: 8090, ...devServer },
+  devServer: {
+    // 端口可用环境变量覆盖，便于端口冲突时临时换一个
+    port: Number(process.env.PORT) || DEV_SERVER_PORT,
+    host: '0.0.0.0',
+    ...devServer,
+  },
 })
 
 // eslint-disable-next-line import/no-default-export

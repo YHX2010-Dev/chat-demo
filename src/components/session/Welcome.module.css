@@ -14,6 +14,26 @@
   max-width: var(--message-list-max-width);
   margin: auto;
   padding: 0 32px 64px;
+  /* 新会话时欢迎语淡入上浮，与切换会话的内容淡入保持一致 */
+  animation: welcomeEnter var(--ds-duration-panel) var(--ds-ease-smooth) backwards;
+}
+
+@keyframes welcomeEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome {
+    animation: none;
+  }
 }
 
 .greeting {

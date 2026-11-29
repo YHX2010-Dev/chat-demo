@@ -17,15 +17,28 @@
   outline: none;
   transition:
     background-color var(--ds-transition-duration) var(--ds-ease-in-out),
-    opacity var(--ds-transition-duration) var(--ds-ease-in-out);
+    opacity var(--ds-transition-duration) var(--ds-ease-in-out),
+    transform var(--ds-duration-fast) var(--ds-ease-smooth),
+    box-shadow var(--ds-transition-duration) var(--ds-ease-in-out);
+
+  /* 按下时轻微回缩，提供触感反馈 */
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
 
   &:focus-visible {
-    box-shadow: 0 0 0 2px var(--dsw-alias-button-primary-fill);
+    box-shadow: var(--dsw-accent-glow-strong);
   }
 
   &:disabled {
     opacity: 0.45;
     cursor: not-allowed;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:active:not(:disabled) {
+      transform: none;
+    }
   }
 }
 
@@ -55,9 +68,16 @@
 .primary {
   color: var(--dsw-alias-label-primary-foreground);
   background-color: var(--dsw-alias-button-primary-fill);
+  /* 主按钮常驻一层极淡的强调色光晕，悬停时加强 */
+  box-shadow: 0 1px 3px -1px rgb(0 0 0 / 0.16);
 
   &:hover:not(:disabled) {
     background-color: var(--dsw-alias-button-primary-hover);
+    box-shadow: var(--dsw-accent-glow);
+  }
+
+  &:active:not(:disabled) {
+    box-shadow: 0 1px 2px -1px rgb(0 0 0 / 0.2);
   }
 }
 

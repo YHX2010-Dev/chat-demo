@@ -27,7 +27,8 @@
   }
 
   &:focus-visible {
-    box-shadow: inset 0 0 0 2px var(--dsw-alias-brand-primary);
+    /* 聚焦用带色光晕替代实心内描边，观感更柔和 */
+    box-shadow: var(--dsw-accent-glow-strong);
   }
 
   &:disabled {

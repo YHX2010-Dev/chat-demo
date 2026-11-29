@@ -4,6 +4,34 @@
   height: 500px;
   max-height: calc(100vh - 32px);
   padding: 19px 24px 22px;
+  /*
+   * 毛玻璃：半透明底色 + 背景模糊，让背后的页面透出模糊的光影。
+   * 底色不用纯色而取略低的透明度，才有材质感；数值偏低会看不清内容，
+   * 所以配合 saturate 提升一点透过来的色彩浓度。
+   */
+  background-color: rgb(255 255 255 / 0.9);
+  /* 只写标准属性，-webkit- 前缀由构建期按目标浏览器自动补全 */
+  backdrop-filter: blur(28px) saturate(1.7);
+}
+
+[data-ds-dark-theme] .dialog {
+  background-color: rgb(30 32 38 / 0.8);
+}
+
+/* 设置里关闭毛玻璃：回退成实色背景，去掉背景模糊 */
+:global(body[data-ds-glass='off']) .dialog,
+:global(body[data-ds-glass='off'][data-ds-dark-theme]) .dialog {
+  background-color: var(--dsw-alias-bg-layer-2);
+  backdrop-filter: none;
+}
+
+/* 系统禁用透明效果时不启用毛玻璃，改用实色保证可读性 */
+@media (prefers-reduced-transparency: reduce) {
+  .dialog,
+  [data-ds-dark-theme] .dialog {
+    background-color: var(--dsw-alias-bg-layer-2);
+    backdrop-filter: none;
+  }
 }
 
 .dialogMain {
@@ -168,7 +196,8 @@
   min-width: 128px;
   height: 82px;
   padding: 21px 32px;
-  border: 1px solid var(--dsw-alias-border-l2);
+  /* 无边框：未选中、悬停、选中三种状态全部用阴影表达层次 */
+  border: none;
   border-radius: 12px;
   background-color: transparent;
   color: var(--dsw-alias-label-primary);
@@ -180,15 +209,31 @@
   cursor: pointer;
   user-select: none;
   outline: none;
-  transition: background-color var(--ds-transition-duration) var(--ds-ease-in-out);
+  /* 未选中态：用主题感知的柔和阴影勾勒轮廓，深色模式下会自动补上顶边高光 */
+  box-shadow: var(--dsw-shadow-subtle);
+  transition:
+    background-color var(--ds-transition-duration) var(--ds-ease-in-out),
+    box-shadow var(--ds-transition-duration) var(--ds-ease-in-out);
 
-  &:hover,
-  &.themeOptionSelected {
+  /* 悬停：轻微底色 + 稍强阴影，与选中态明显区分 */
+  &:hover {
     background-color: var(--dsw-specific-selector);
+    box-shadow: var(--dsw-shadow-raised);
+  }
+
+  /* 选中：带色光晕的阴影，光晕随强调色变化 */
+  &.themeOptionSelected {
+    background-color: var(--dsw-alias-button-ghost-active-fill);
+    box-shadow: var(--dsw-accent-glow-strong);
+    color: var(--dsw-alias-brand-text);
   }
 
   &:focus-visible {
-    box-shadow: 0 0 0 2px var(--dsw-alias-button-primary-fill);
+    box-shadow: var(--dsw-accent-glow-strong);
+  }
+
+  &.themeOptionSelected:focus-visible {
+    box-shadow: var(--dsw-accent-glow-strong);
   }
 }
 
@@ -202,6 +247,86 @@
   font-size: 12px;
   line-height: 18px;
   color: var(--dsw-alias-state-error-primary);
+}
+
+.accentOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 8px 0 10px;
+}
+
+.accentOption {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background-color: transparent;
+  cursor: pointer;
+  outline: none;
+  transition: box-shadow var(--ds-transition-duration) var(--ds-ease-in-out);
+
+  &:focus-visible {
+    box-shadow: 0 0 0 2px var(--dsw-alias-button-primary-fill);
+  }
+}
+
+.accentSwatch {
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  /* 用内阴影代替边框，选中外圈光晕与之不冲突 */
+  border: none;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+  transition: transform var(--ds-transition-duration) var(--ds-ease-in-out);
+}
+
+/* 黑白方案：左右两个独立的半圆拼接，左黑右白 */
+.accentSwatchMono {
+  position: relative;
+  overflow: hidden;
+  /* 黑白不依赖外圈描边：黑色半圆本身有对比，白色半圆靠内阴影区分边界 */
+  background: none;
+  box-shadow: none;
+
+  &::before,
+  &::after {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 50%;
+    content: '';
+  }
+
+  &::before {
+    left: 0;
+    background-color: rgb(26, 26, 28);
+    border-radius: 100% 0 0 100%;
+  }
+
+  &::after {
+    right: 0;
+    background-color: rgb(255, 255, 255);
+    border-radius: 0 100% 100% 0;
+    /* 白色半圆内嵌一圈极淡描边，避免在浅色背景上"消失" */
+    box-shadow:
+      inset 0 0 0 1px rgb(0 0 0 / 0.12),
+      inset 1px 0 0 rgb(26, 26, 28, 0.25);
+  }
+}
+
+/* 选中：色块放大 + 该颜色自身的柔光。不再套背景色硬环（那看着就是一圈边框） */
+.accentOptionSelected .accentSwatch {
+  transform: scale(1.2);
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 0.12),
+    0 2px 8px -1px var(--dsw-accent-500);
 }
 
 .apiKey {
@@ -226,6 +351,8 @@
   padding: 0 10px 0 16px;
   border-radius: 28px;
   background-color: var(--dsw-specific-login-input);
+  /* 与输入态一致：用背景 + 阴影表达边界，不用边框 */
+  box-shadow: var(--dsw-shadow-subtle);
 }
 
 .apiKeyMask {
@@ -238,13 +365,23 @@
 
 .apiKeyInput {
   gap: 12px;
-  padding: 0 14px;
+  padding: 0 16px;
   border-radius: 22px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  transition: border-color var(--ds-transition-duration) var(--ds-ease-in-out);
+  /*
+   * 用背景色 + 柔和阴影代替边框：
+   * 本来就是输入框，实线边框会显得生硬；背景色承担"可输入区域"的辨识，
+   * 阴影负责与弹窗背景分层。与移动端已有写法保持一致。
+   */
+  border: none;
+  background-color: var(--dsw-specific-login-input);
+  box-shadow: var(--dsw-shadow-subtle);
+  transition:
+    box-shadow var(--ds-transition-duration) var(--ds-ease-in-out),
+    background-color var(--ds-transition-duration) var(--ds-ease-in-out);
 
+  /* 聚焦时换成强调色柔光，与主题选项的处理方式统一 */
   &:focus-within {
-    border-color: var(--dsw-alias-brand-primary);
+    box-shadow: var(--dsw-accent-glow-strong);
   }
 
   input {
@@ -329,7 +466,14 @@
 
   .content {
     padding-top: 24px;
-    padding-left: 0;
+    /*
+     * 保留少量左右内边距：`overflow-y: auto` 会让横向也变成 auto，
+     * 贴着边缘的选中态阴影会被裁掉一圈。
+     * 同时抵消基类的 `margin-right: -24px`，否则左右内边距不对称。
+     */
+    margin-right: 0;
+    padding-left: 12px;
+    padding-right: 12px;
     padding-bottom: env(safe-area-inset-bottom);
   }
 

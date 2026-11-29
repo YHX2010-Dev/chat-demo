@@ -8,9 +8,20 @@
   justify-content: center;
   background-color: rgba(0, 0, 0, var(--overlay-opacity));
   backdrop-filter: blur(2px);
+  animation: overlayEnter var(--ds-duration-base) var(--ds-ease-smooth) backwards;
 
   [data-ds-dark-theme] & {
     --overlay-opacity: 0.6;
+  }
+}
+
+@keyframes overlayEnter {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
   }
 }
 
@@ -31,6 +42,60 @@
     0 0 1px 0 rgba(0, 0, 0, 0.2),
     0 0 4px 0 rgba(0, 0, 0, 0.02),
     0 12px 32px 0 rgba(0, 0, 0, 0.08);
+  /* 从略小、略低的位置弹入，配合遮罩淡入形成层次 */
+  animation: dialogEnter var(--ds-duration-panel) var(--ds-ease-spring) backwards;
+}
+
+@keyframes dialogEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* 退场：与入场对称，略快一些，收起不需要那么多时间 */
+.overlayLeaving {
+  animation: overlayLeave 0.2s var(--ds-ease-smooth) forwards;
+}
+
+.contentLeaving {
+  animation: dialogLeave 0.2s var(--ds-ease-smooth) forwards;
+}
+
+@keyframes overlayLeave {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes dialogLeave {
+  from {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(0.97) translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay,
+  .content,
+  .overlayLeaving,
+  .contentLeaving {
+    animation: none;
+  }
 }
 
 .header {

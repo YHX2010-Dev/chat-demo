@@ -17,7 +17,7 @@ pnpm install
 pnpm dev
 ```
 
-Open http://localhost:8090.
+Open http://localhost:6767. If that port is taken, set `PORT` (for example `PORT=7000 pnpm dev`).
 
 To build the static site:
 

@@ -143,13 +143,17 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
 /** 移动端抽屉：浮在页面上方，点空白区域关闭。 */
 export const MobileSider = () => {
   const open = useMobileSider((state) => state.open)
+  const closing = useMobileSider((state) => state.closing)
   if (!open) {
     return null
   }
   return (
     <>
-      <div className={styles.drawerMask} onClick={closeMobileSider} />
-      <div className={styles.drawer}>
+      <div
+        className={clsx(styles.drawerMask, closing && styles.drawerMaskClosing)}
+        onClick={closeMobileSider}
+      />
+      <div className={clsx(styles.drawer, closing && styles.drawerClosing)}>
         <Sider mobile />
       </div>
     </>

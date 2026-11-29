@@ -1,5 +1,7 @@
 .message {
   position: relative;
+  /* 与用户消息一致的入场；组件按 message.id 挂载，流式增量更新不会重放动画 */
+  animation: assistantEnter var(--ds-duration-panel) var(--ds-ease-smooth) backwards;
 
   &:hover .actions,
   &:focus-within .actions {
@@ -8,6 +10,24 @@
 
   :global(.ds-assistant-message-main-content) {
     padding-bottom: 6px;
+  }
+}
+
+@keyframes assistantEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .message {
+    animation: none;
   }
 }
 
