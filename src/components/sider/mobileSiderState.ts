@@ -8,8 +8,8 @@ import { create } from 'zustand'
  */
 export const useMobileSider = create(() => ({ open: false, closing: false }))
 
-/** 与 Sider.module.css 的抽屉动画时长保持一致 */
-const CLOSE_MS = 320
+/** 与 Sider.module.css 里抽屉的过渡时长（--ds-duration-panel）保持一致 */
+const CLOSE_MS = 360
 let closeTimer = 0
 
 export const openMobileSider = () => {

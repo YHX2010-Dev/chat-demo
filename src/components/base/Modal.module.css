@@ -90,43 +90,26 @@
 }
 
 /*
- * 底部面板（移动端）：从屏幕底边整体滑上来，关闭时滑回去。
+ * 底部面板（移动端）：从屏幕底边滑上来，关闭时滑回去。
  *
- * 用位移而不是缩放——面板贴住底边，缩放会在底部露出缝隙；
+ * 用过渡而不是 keyframes：过渡可重定向，滑到一半反向时从当前位置
+ * 直接往回走；keyframes 会跳回起点重新播放，看起来是硬切。
  * 起点是自身高度的 100%，无论多高都能完整移出屏幕。
- * 时长与 App.module.css 里聊天区后退的过渡保持一致，两段动作必须同时结束。
  */
-@keyframes sheetEnter {
-  from {
-    transform: translateY(100%);
-  }
-
-  to {
-    transform: translateY(0);
-  }
-}
-
-@keyframes sheetLeave {
-  from {
-    transform: translateY(0);
-  }
-
-  to {
-    transform: translateY(100%);
-  }
-}
-
 @media not all and (min-width: 768px) {
   .overlaySheet {
     align-items: flex-end;
   }
 
   .sheet {
-    animation: sheetEnter var(--ds-duration-panel) var(--ds-ease-sheet) backwards;
+    /* 覆盖桌面端的 dialogEnter，避免两套动画同时改 transform */
+    animation: none;
+    transform: translateY(100%);
+    transition: transform var(--ds-duration-panel) var(--ds-ease-sheet);
   }
 
-  .sheetLeaving {
-    animation: sheetLeave var(--ds-duration-panel) var(--ds-ease-sheet) forwards;
+  .sheetEntered {
+    transform: translateY(0);
   }
 }
 
@@ -134,10 +117,13 @@
   .overlay,
   .content,
   .overlayLeaving,
-  .contentLeaving,
-  .sheet,
-  .sheetLeaving {
+  .contentLeaving {
     animation: none;
+  }
+
+  /* 面板没有动画，直接到位 */
+  .sheet {
+    transition: none;
   }
 }
 

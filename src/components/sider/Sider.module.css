@@ -247,73 +247,34 @@
       1px 0 0 rgb(255 255 255 / 0.07),
       8px 0 40px rgb(0 0 0 / 0.6);
   }
-  /* 移动端抽屉从左侧滑入 */
-  animation: drawerEnter var(--ds-duration-layout) var(--ds-ease-sheet) backwards;
+
+  /*
+   * 用过渡而不是 keyframes：中途反向时从当前位置滑回去，不会跳回起点。
+   */
+  transform: translateX(-100%);
+  transition: transform var(--ds-duration-panel) var(--ds-ease-sheet);
 }
 
-@keyframes drawerEnter {
-  from {
-    transform: translateX(-100%);
-  }
-
-  to {
-    transform: translateX(0);
-  }
-}
-
-/* 退场：滑回左侧，与入场对称 */
-.drawerClosing {
-  animation: drawerExit var(--ds-duration-panel) var(--ds-ease-sheet) forwards;
-}
-
-@keyframes drawerExit {
-  from {
-    transform: translateX(0);
-  }
-
-  to {
-    transform: translateX(-100%);
-  }
+.drawerOpen {
+  transform: translateX(0);
 }
 
 .drawerMask {
   position: absolute;
   inset: 0;
   z-index: 799;
-  animation: maskEnter var(--ds-duration-panel) var(--ds-ease-out) backwards;
+  opacity: 0;
+  transition: opacity var(--ds-duration-panel) var(--ds-ease-out);
 }
 
-/* 退场时遮罩同步淡出，画面上不会出现"没有遮罩的抽屉" */
-.drawerMaskClosing {
-  animation: maskExit var(--ds-duration-panel) var(--ds-ease-out) forwards;
-}
-
-@keyframes maskExit {
-  from {
-    opacity: 1;
-  }
-
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes maskEnter {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
+.drawerMaskOpen {
+  opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .drawer,
-  .drawerMask,
-  .drawerClosing,
-  .drawerMaskClosing {
-    animation: none;
+  .drawerMask {
+    transition: none;
   }
 }
 

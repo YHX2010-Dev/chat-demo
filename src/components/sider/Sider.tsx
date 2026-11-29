@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { useTranslate } from '../../i18n/index.js'
 import { IconPanelLeftOutline16, IconSettingsOutline16, NewChatIcon } from '../base/icons.js'
 import { setSiderCollapsed } from '../../services/settings.js'
@@ -143,17 +143,30 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
 /** 移动端抽屉：浮在页面上方，点空白区域关闭。 */
 export const MobileSider = () => {
   const open = useMobileSider((state) => state.open)
-  const closing = useMobileSider((state) => state.closing)
+  /*
+   * 抽屉同样用过渡实现进出：中途反向时能从当前位置滑回去。
+   * 首帧保持收起状态，下一帧再翻成展开，过渡才有起点可插值。
+   */
+  const [entered, setEntered] = useState(false)
+  useLayoutEffect(() => {
+    if (!open) {
+      setEntered(false)
+      return
+    }
+    const frame = window.requestAnimationFrame(() => setEntered(true))
+    return () => window.cancelAnimationFrame(frame)
+  }, [open])
+
   if (!open) {
     return null
   }
   return (
     <>
       <div
-        className={clsx(styles.drawerMask, closing && styles.drawerMaskClosing)}
+        className={clsx(styles.drawerMask, entered && styles.drawerMaskOpen)}
         onClick={closeMobileSider}
       />
-      <div className={clsx(styles.drawer, closing && styles.drawerClosing)}>
+      <div className={clsx(styles.drawer, entered && styles.drawerOpen)}>
         <Sider mobile />
       </div>
     </>

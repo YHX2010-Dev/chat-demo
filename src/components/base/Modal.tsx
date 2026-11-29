@@ -47,6 +47,23 @@ export const Modal = ({
   onCloseRef.current = onClose
 
   /*
+   * 面板的进出用「过渡」而不是 keyframes 动画：
+   * 过渡是可重定向的——滑到一半反向时从当前位置继续，而不是跳回起点重来；
+   * keyframes 会从头播，看起来就是硬切。
+   *
+   * 首帧先保持收起状态，下一帧再翻成展开，
+   * 浏览器才有起点可插值，否则会直接出现在终点。
+   */
+  const [entered, setEntered] = useState(false)
+  useLayoutEffect(() => {
+    if (!sheet) {
+      return
+    }
+    const frame = window.requestAnimationFrame(() => setEntered(true))
+    return () => window.cancelAnimationFrame(frame)
+  }, [sheet])
+
+  /*
    * 底部面板打开期间，让背后的内容同步后退（缩小 + 压暗）。
    *
    * 标记由 Modal 自己维护而不是由父组件的 open 状态驱动：
@@ -78,6 +95,8 @@ export const Modal = ({
      * 等面板滑完再撤会让页面停顿一下才回弹。
      */
     removeOverlayLayer('sheet')
+    // 面板只是把「展开」翻回「收起」，过渡会从当前位置反向播放
+    setEntered(false)
     leavingRef.current = true
     setLeaving(true)
     closeTimer.current = window.setTimeout(() => onCloseRef.current(), exitMs)
@@ -109,7 +128,8 @@ export const Modal = ({
           styles.content,
           className,
           sheet && styles.sheet,
-          leaving && (sheet ? styles.sheetLeaving : styles.contentLeaving)
+          sheet && entered && styles.sheetEntered,
+          !sheet && leaving && styles.contentLeaving
         )}
         role="dialog"
         aria-modal="true"
