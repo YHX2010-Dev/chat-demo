@@ -39,10 +39,17 @@ export const Menu = ({
   useEffect(() => {
     if (open) {
       itemRefs.current[0]?.focus()
-    } else {
-      itemRefs.current = []
+      return
     }
-  }, [open])
+    itemRefs.current = []
+    /*
+     * 关闭后焦点会随菜单项一起消失、落到 body。若此时焦点已经丢了，
+     * 就还给触发按钮；点外部关闭时焦点通常在别的元素上，不去抢。
+     */
+    if (document.activeElement === document.body) {
+      anchorRef.current?.querySelector('button')?.focus()
+    }
+  }, [open, anchorRef])
 
   /** 上下方向键在菜单项之间循环移动焦点，Esc 由 useDismiss 处理 */
   const onMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {

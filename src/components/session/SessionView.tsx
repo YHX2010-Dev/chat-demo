@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { useIsMobile } from '../../app/viewport.js'
 import { useTranslate } from '../../i18n/index.js'
 import type { Session } from '../../services/chat/types.js'
+import { Button } from '../base/Button.js'
 import { ChatInput } from '../chatInput/ChatInput.js'
 import { MessageList } from '../messages/MessageList.js'
 import { MobileHeader } from './MobileHeader.js'
@@ -58,9 +59,9 @@ export const SessionView = ({
         )}
         {loadFailed && !session && onRetry ? (
           <div className={styles.loadingAction}>
-            <button type="button" className={styles.retryButton} onClick={onRetry}>
+            <Button variant="outlined" size="m" onClick={onRetry}>
               {t('retry')}
-            </button>
+            </Button>
           </div>
         ) : null}
       </div>

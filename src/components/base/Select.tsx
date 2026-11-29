@@ -44,6 +44,10 @@ export const Select = <T extends string>({
   useEffect(() => {
     if (!open) {
       itemRefs.current = []
+      // 同 Menu：焦点随选项消失后交还给触发器，键盘不丢位置
+      if (document.activeElement === document.body) {
+        anchorRef.current?.focus()
+      }
       return
     }
     const selectedIndex = options.findIndex((option) => option.value === value)
@@ -51,7 +55,7 @@ export const Select = <T extends string>({
     target?.focus()
     // 只在打开瞬间定位一次，选项或值变化时不必抢焦点
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open])
+  }, [open, anchorRef])
 
   /** 上下方向键循环移动焦点；Enter/空格由按钮自身触发选择 */
   const onMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {

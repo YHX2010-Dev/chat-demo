@@ -34,6 +34,10 @@ import styles from './MessageList.module.css'
 
 /** 距底部小于该值时视为在底部，流式内容增长时跟随 */
 const STICKY_THRESHOLD = 40
+/** 一次程序化写入 scrollTop 后，scroll 事件的到达延迟上限 */
+const SCROLL_EVENT_DELAY = 120
+/** 平滑滚动的抑制窗口，需覆盖动画时长（浏览器通常在 300~500ms） */
+const SMOOTH_SCROLL_MS = 700
 const EMPTY_VERSIONS: MessageVersions = { ids: [], index: -1 }
 
 export const MessageList = ({
@@ -51,6 +55,11 @@ export const MessageList = ({
   const followingRef = useRef(true)
   const [showJumpToBottom, setShowJumpToBottom] = useState(false)
   const rafRef = useRef(0)
+  /**
+   * 程序化滚动的抑制截止时刻。
+   * 在此之前的 scroll 事件不算用户意图——否则自动跟随会被自己触发的滚动事件判成"用户上滚"。
+   */
+  const suppressReleaseUntilRef = useRef(0)
   const restoreScrollRef = useRef<{ messageId: string; top: number } | null>(null)
   const messages = getVisibleMessages(session)
   const [previousVersions, setPreviousVersions] = useState(() =>
@@ -75,6 +84,8 @@ export const MessageList = ({
       return
     }
     followingRef.current = true
+    // 这次写入会异步触发 scroll 事件，先开抑制窗口，免得被当成用户上滚
+    suppressReleaseUntilRef.current = performance.now() + SCROLL_EVENT_DELAY
     el.scrollTop = el.scrollHeight
   }, [])
 
@@ -96,6 +107,7 @@ export const MessageList = ({
       }
       const el = scrollRef.current
       if (el) {
+        suppressReleaseUntilRef.current = performance.now() + SCROLL_EVENT_DELAY
         el.scrollTop = el.scrollHeight
       }
     })
@@ -115,6 +127,8 @@ export const MessageList = ({
           return
         }
         followingRef.current = true
+        // 平滑滚动会持续几百毫秒、不断触发 scroll，整段都要算作程序化滚动
+        suppressReleaseUntilRef.current = performance.now() + SMOOTH_SCROLL_MS
         el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
         return
       }
@@ -197,50 +211,28 @@ export const MessageList = ({
       setShowJumpToBottom(true)
     }
 
+    /*
+     * 判断"这次滚动是不是我们自己发起的"。
+     *
+     * 只看距离不够：拖动滚动条、中键自动滚动、触控板惯性都可能把内容滚离底部，
+     * 它们既不是 wheel 向上、也不是 touch 下移，用事件类型逐一枚举总会漏。
+     * 改成记录程序化滚动的抑制窗口——窗口内的滚动事件不算用户意图，
+     * 窗口外的滚动一旦离开底部就说明用户确实想离开。
+     */
     const onScroll = () => {
       if (distanceToBottom() <= STICKY_THRESHOLD) {
         followingRef.current = true
         setShowJumpToBottom(false)
+        return
       }
-    }
-
-    const onWheel = (event: WheelEvent) => {
-      if (event.deltaY < 0) {
-        releaseFollowing()
+      if (performance.now() < suppressReleaseUntilRef.current) {
+        return
       }
-    }
-
-    let lastTouchY = 0
-    const onTouchStart = (event: TouchEvent) => {
-      lastTouchY = event.touches[0]?.clientY ?? 0
-    }
-    const onTouchMove = (event: TouchEvent) => {
-      const y = event.touches[0]?.clientY ?? 0
-      // 手指向下移动 = 内容向上滚 = 用户在看更早的内容
-      if (y - lastTouchY > 0) {
-        releaseFollowing()
-      }
-      lastTouchY = y
-    }
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'ArrowUp' || event.key === 'PageUp' || event.key === 'Home') {
-        releaseFollowing()
-      }
+      releaseFollowing()
     }
 
     el.addEventListener('scroll', onScroll, { passive: true })
-    el.addEventListener('wheel', onWheel, { passive: true })
-    el.addEventListener('touchstart', onTouchStart, { passive: true })
-    el.addEventListener('touchmove', onTouchMove, { passive: true })
-    el.addEventListener('keydown', onKeyDown)
-    return () => {
-      el.removeEventListener('scroll', onScroll)
-      el.removeEventListener('wheel', onWheel)
-      el.removeEventListener('touchstart', onTouchStart)
-      el.removeEventListener('touchmove', onTouchMove)
-      el.removeEventListener('keydown', onKeyDown)
-    }
+    return () => el.removeEventListener('scroll', onScroll)
   }, [isMobile, pinToBottom])
 
   const jumpToBottom = useCallback(() => {

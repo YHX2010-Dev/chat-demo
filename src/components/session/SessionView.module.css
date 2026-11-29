@@ -53,22 +53,6 @@
   padding-bottom: 16px;
 }
 
-.retryButton {
-  padding: 6px 16px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 100px;
-  background-color: transparent;
-  color: var(--dsw-alias-label-primary);
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
-  transition: background-color var(--ds-duration-fast) var(--ds-ease-standard);
-
-  &:hover {
-    background-color: var(--dsw-alias-interactive-bg-hover);
-  }
-}
-
 .loadingText {
   font-size: 14px;
   line-height: 22px;
