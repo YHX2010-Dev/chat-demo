@@ -1,5 +1,8 @@
+import clsx from 'clsx'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useIsMobile } from '../../app/viewport.js'
+import { useTranslate } from '../../i18n/index.js'
+import { IconChevronDownOutline14 } from '../base/icons.js'
 import {
   buildMessageVersions,
   getVisibleMessages,
@@ -36,17 +39,18 @@ const EMPTY_VERSIONS: MessageVersions = { ids: [], index: -1 }
 export const MessageList = ({
   session,
   streaming,
-  footer,
 }: {
   session: Session
   streaming: boolean
-  footer: React.ReactNode
 }) => {
+  const t = useTranslate()
   const isMobile = useIsMobile()
   const scrollRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
-  const stickyRef = useRef(true)
-  const scrollTopRef = useRef(0)
+  /** 是否跟随底部：用户手动上滚立即置 false，滚回底部再置 true */
+  const followingRef = useRef(true)
+  const [showJumpToBottom, setShowJumpToBottom] = useState(false)
+  const rafRef = useRef(0)
   const restoreScrollRef = useRef<{ messageId: string; top: number } | null>(null)
   const messages = getVisibleMessages(session)
   const [previousVersions, setPreviousVersions] = useState(() =>
@@ -60,25 +64,64 @@ export const MessageList = ({
     setPreviousVersions(versions)
   }
   const lastMessageId = messages.at(-1)?.id
+
   /**
-   * 滚到底部。
-   *
-   * `smooth` 用于切换会话这类"整段位移"：直接跳会让用户看到内容瞬移，
-   * 平滑滚动则清晰交代了"当前位于末尾"。
-   * 流式输出期间必须保持瞬时（每帧都在跟随），否则会累积成滞后的动画队列。
+   * 立即写到底部（同步，在绘制前）。
+   * 会话切换、跨断点切换这类"首次定位"必须用它，否则会先按旧位置绘制一帧。
    */
-  const scrollToBottom = useCallback((options?: { smooth?: boolean }) => {
+  const pinToBottom = useCallback(() => {
     const el = scrollRef.current
-    if (!el || !stickyRef.current) {
+    if (!el) {
       return
     }
-    if (options?.smooth) {
-      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
-    } else {
-      el.scrollTop = el.scrollHeight
-    }
-    scrollTopRef.current = el.scrollTop
+    followingRef.current = true
+    el.scrollTop = el.scrollHeight
   }, [])
+
+  /**
+   * 跟随底部：合并到下一帧执行。
+   *
+   * 流式输出时 ResizeObserver 与 Markdown 更新都会触发跟随，
+   * 如果每次都同步写 scrollTop，一帧内会写很多次、并和浏览器自身的滚动冲突（"抢滚动"）。
+   * 每帧最多写一次即可，视觉上完全连续。
+   */
+  const followToBottom = useCallback(() => {
+    if (!followingRef.current || rafRef.current) {
+      return
+    }
+    rafRef.current = window.requestAnimationFrame(() => {
+      rafRef.current = 0
+      if (!followingRef.current) {
+        return
+      }
+      const el = scrollRef.current
+      if (el) {
+        el.scrollTop = el.scrollHeight
+      }
+    })
+  }, [])
+
+  useEffect(() => () => window.cancelAnimationFrame(rafRef.current), [])
+
+  /**
+   * 对外暴露的滚动入口。
+   * `smooth` 只用于"用户主动要求回到底部"这一个场景——全站仅此一处做平滑滚动。
+   */
+  const scrollToBottom = useCallback(
+    (options?: { smooth?: boolean }) => {
+      if (options?.smooth) {
+        const el = scrollRef.current
+        if (!el) {
+          return
+        }
+        followingRef.current = true
+        el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
+        return
+      }
+      followToBottom()
+    },
+    [followToBottom]
+  )
 
   // 内容、键盘和输入框高度变化时，继续遵循当前跟随状态。
   useLayoutEffect(() => {
@@ -88,11 +131,11 @@ export const MessageList = ({
       return
     }
     // ResizeObserver 会把 entries 作为首参传入，这里包一层避免被当成 options
-    const observer = new ResizeObserver(() => scrollToBottom())
+    const observer = new ResizeObserver(() => followToBottom())
     observer.observe(content)
     observer.observe(scroll)
     return () => observer.disconnect()
-  }, [isMobile, scrollToBottom])
+  }, [isMobile, followToBottom])
 
   // 切换版本后将选择器留在原位置，避免回答长短变化导致操作区跳出视口。
   useLayoutEffect(() => {
@@ -108,9 +151,8 @@ export const MessageList = ({
       restoreScrollRef.current = null
       return
     }
-    stickyRef.current = true
-    scrollToBottom()
-  }, [session.id, lastMessageId, scrollToBottom])
+    pinToBottom()
+  }, [session.id, lastMessageId, pinToBottom])
 
   useEffect(closeSearchPanel, [session.id, lastMessageId])
 
@@ -120,7 +162,7 @@ export const MessageList = ({
         return
       }
       restoreScrollRef.current = { messageId, top: anchorTop }
-      stickyRef.current = false
+      followingRef.current = false
       closeSearchPanel()
       selectMessageVersion(session.id, messageId)
     },
@@ -133,62 +175,133 @@ export const MessageList = ({
     if (!el) {
       return
     }
-    if (stickyRef.current) {
-      scrollToBottom()
-    } else {
-      el.scrollTop = scrollTopRef.current
+    if (followingRef.current) {
+      pinToBottom()
     }
-    const onScroll = () => {
-      const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < STICKY_THRESHOLD
-      // 仅在用户向上滚动时停止跟随底部，布局或内容增高时保持跟随状态。
-      if (nearBottom) {
-        stickyRef.current = true
-      } else if (el.scrollTop < scrollTopRef.current) {
-        stickyRef.current = false
+
+    /*
+     * 判断"用户是否想离开底部"必须依据用户的输入事件，而不是比较 scrollTop。
+     * 程序化滚动同样会触发 scroll 事件，用位置差判断会把自动跟随误判成用户上滚，
+     * 造成跟随被莫名解除（也就是"滚动抢来抢去"）。
+     *
+     * 这里只在用户主动向上滚（滚轮向上 / 手指下滑 / 上方向键）时解除跟随，
+     * 滚回底部时重新跟随。
+     */
+    const distanceToBottom = () => el.scrollHeight - el.scrollTop - el.clientHeight
+
+    const releaseFollowing = () => {
+      if (!followingRef.current) {
+        return
       }
-      scrollTopRef.current = el.scrollTop
+      followingRef.current = false
+      setShowJumpToBottom(true)
     }
+
+    const onScroll = () => {
+      if (distanceToBottom() <= STICKY_THRESHOLD) {
+        followingRef.current = true
+        setShowJumpToBottom(false)
+      }
+    }
+
+    const onWheel = (event: WheelEvent) => {
+      if (event.deltaY < 0) {
+        releaseFollowing()
+      }
+    }
+
+    let lastTouchY = 0
+    const onTouchStart = (event: TouchEvent) => {
+      lastTouchY = event.touches[0]?.clientY ?? 0
+    }
+    const onTouchMove = (event: TouchEvent) => {
+      const y = event.touches[0]?.clientY ?? 0
+      // 手指向下移动 = 内容向上滚 = 用户在看更早的内容
+      if (y - lastTouchY > 0) {
+        releaseFollowing()
+      }
+      lastTouchY = y
+    }
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'ArrowUp' || event.key === 'PageUp' || event.key === 'Home') {
+        releaseFollowing()
+      }
+    }
+
     el.addEventListener('scroll', onScroll, { passive: true })
-    return () => el.removeEventListener('scroll', onScroll)
-  }, [isMobile, scrollToBottom])
+    el.addEventListener('wheel', onWheel, { passive: true })
+    el.addEventListener('touchstart', onTouchStart, { passive: true })
+    el.addEventListener('touchmove', onTouchMove, { passive: true })
+    el.addEventListener('keydown', onKeyDown)
+    return () => {
+      el.removeEventListener('scroll', onScroll)
+      el.removeEventListener('wheel', onWheel)
+      el.removeEventListener('touchstart', onTouchStart)
+      el.removeEventListener('touchmove', onTouchMove)
+      el.removeEventListener('keydown', onKeyDown)
+    }
+  }, [isMobile, pinToBottom])
+
+  const jumpToBottom = useCallback(() => {
+    setShowJumpToBottom(false)
+    scrollToBottom({ smooth: true })
+  }, [scrollToBottom])
 
   const lastIndex = messages.length - 1
   const uploadRetryId = getUploadRetryId(messages, streaming)
   return (
     <ScrollToBottomContext.Provider value={scrollToBottom}>
-      <div ref={isMobile ? undefined : scrollRef} className={styles.container}>
-        <div ref={isMobile ? scrollRef : undefined} className={styles.scroll}>
-          {/* 按会话 id 重挂载：切换会话时内容淡入，掩盖滚动定位与后续布局调整造成的位移 */}
-          <div key={session.id} ref={contentRef} className={styles.column}>
-            {messages.map((message, index) =>
-              message.role === 'user' ? (
-                <UserMessage
-                  key={message.id}
-                  sessionId={session.id}
-                  message={message}
-                  retryUploadId={uploadRetryId}
-                  isFirst={index === 0}
-                  isLast={index === lastIndex || index === lastIndex - 1}
-                  busy={streaming}
-                  versions={versions.get(message.id) ?? EMPTY_VERSIONS}
-                  onSelectVersion={selectVersion}
-                />
-              ) : (
-                <AssistantMessage
-                  key={message.id}
-                  sessionId={session.id}
-                  message={message}
-                  isLast={index === lastIndex}
-                  streaming={streaming && index === lastIndex}
-                  busy={streaming}
-                  versions={versions.get(message.id) ?? EMPTY_VERSIONS}
-                  onSelectVersion={selectVersion}
-                />
-              )
-            )}
+      <div className={styles.root}>
+        <div ref={isMobile ? undefined : scrollRef} className={styles.container}>
+          <div ref={isMobile ? scrollRef : undefined} className={styles.scroll}>
+            {/* 按会话 id 重挂载：切换会话时内容淡入，掩盖滚动定位与后续布局调整造成的位移 */}
+            <div key={session.id} ref={contentRef} className={styles.column}>
+              {messages.map((message, index) =>
+                message.role === 'user' ? (
+                  <UserMessage
+                    key={message.id}
+                    sessionId={session.id}
+                    message={message}
+                    retryUploadId={uploadRetryId}
+                    isFirst={index === 0}
+                    isLast={index === lastIndex || index === lastIndex - 1}
+                    busy={streaming}
+                    versions={versions.get(message.id) ?? EMPTY_VERSIONS}
+                    onSelectVersion={selectVersion}
+                  />
+                ) : (
+                  <AssistantMessage
+                    key={message.id}
+                    sessionId={session.id}
+                    message={message}
+                    isLast={index === lastIndex}
+                    streaming={streaming && index === lastIndex}
+                    busy={streaming}
+                    versions={versions.get(message.id) ?? EMPTY_VERSIONS}
+                    onSelectVersion={selectVersion}
+                  />
+                )
+              )}
+            </div>
           </div>
         </div>
-        {footer}
+        {/*
+         * 浮按钮定位在消息区内部（不依赖输入框高度）：
+         * 输入区由外层 SessionView 渲染，这样它在"加载中 → 加载完成"之间
+         * 始终是同一个 DOM 节点，落位动画不会被打断。
+         */}
+        <button
+          type="button"
+          className={clsx(styles.jumpToBottom, showJumpToBottom && styles.jumpToBottomVisible)}
+          aria-label={t('scrollToBottom')}
+          // 未显示时不响应点击与键盘焦点
+          tabIndex={showJumpToBottom ? 0 : -1}
+          aria-hidden={!showJumpToBottom}
+          onClick={jumpToBottom}
+        >
+          <IconChevronDownOutline14 />
+        </button>
       </div>
     </ScrollToBottomContext.Provider>
   )

@@ -1,3 +1,12 @@
+/* 外层：消息滚动区；浮按钮相对它定位 */
+.root {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .container {
   flex: 1;
   min-height: 0;
@@ -39,7 +48,7 @@
    * 会话打开时内容需要先定到末尾，这个淡入同时掩盖了定位瞬间的位移，
    * 观感上是"内容浮现"而不是"啪地跳到底部"。
    */
-  animation: columnEnter var(--ds-duration-panel) var(--ds-ease-smooth) backwards;
+  animation: columnEnter var(--ds-duration-base) var(--ds-ease-out) backwards;
 }
 
 @keyframes columnEnter {
@@ -54,8 +63,58 @@
   }
 }
 
+/*
+ * 回到底部按钮：只在用户上滚离开底部后出现。
+ * 定位在消息区内部，不依赖输入框高度——输入区现在由 SessionView 渲染，
+ * 这样才能保证它在加载前后是同一个 DOM 节点。
+ * 150ms 淡入 + 8px 上移，不做持续动画。
+ */
+.jumpToBottom {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 50%;
+  background-color: var(--dsw-alias-bg-layer-3);
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+  outline: none;
+  /* 隐藏态仍占位但不响应交互，避免出现时引发布局变化 */
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 8px);
+  box-shadow: var(--dsw-shadow-raised);
+  transition:
+    opacity 0.15s var(--ds-ease-out),
+    transform 0.15s var(--ds-ease-out),
+    color var(--ds-duration-fast) var(--ds-ease-standard);
+
+  &:hover {
+    color: var(--dsw-alias-label-primary);
+  }
+
+  &:focus-visible {
+    box-shadow: var(--dsw-accent-glow-strong);
+  }
+}
+
+.jumpToBottomVisible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, 0);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .column {
+  .column,
+  .jumpToBottom {
     animation: none;
+    transition: none;
   }
 }
