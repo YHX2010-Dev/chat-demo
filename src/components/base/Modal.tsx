@@ -46,18 +46,21 @@ export const Modal = ({
   /*
    * 退场：先播放淡出/缩小，动画结束后再通知父组件卸载。
    * 父组件是条件渲染的，直接调用 onClose 会让弹窗"啪"地消失，没有收起的余地。
+   *
+   * 移动端底部面板没有位移动画，等满 240ms 只会让人觉得卡，直接卸载即可。
    */
   const [leaving, setLeaving] = useState(false)
   const leavingRef = useRef(false)
   const closeTimer = useRef(0)
+  const exitMs = sheet ? 0 : EXIT_MS
   const requestClose = useCallback(() => {
     if (leavingRef.current) {
       return
     }
     leavingRef.current = true
     setLeaving(true)
-    closeTimer.current = window.setTimeout(() => onCloseRef.current(), EXIT_MS)
-  }, [])
+    closeTimer.current = window.setTimeout(() => onCloseRef.current(), exitMs)
+  }, [exitMs])
   useEffect(() => () => window.clearTimeout(closeTimer.current), [])
 
   useEffect(() => {

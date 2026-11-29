@@ -90,42 +90,17 @@
 }
 
 /*
- * 底部面板（移动端）：从屏幕底边整体滑上来，关闭时滑回去。
- *
- * 不用缩放而用位移——面板贴住底边，缩放会露出底部的缝；
- * 位移的起点是自身高度的 100%，无论内容多高都能完整移出屏幕。
+ * 底部面板（移动端）：始终贴在屏幕底边，不做位移动画。
+ * 层次感由背后聊天区的后退与压暗提供，面板本身直接出现即可。
  */
-@keyframes sheetEnter {
-  from {
-    transform: translateY(100%);
-  }
-
-  to {
-    transform: translateY(0);
-  }
-}
-
-@keyframes sheetLeave {
-  from {
-    transform: translateY(0);
-  }
-
-  to {
-    transform: translateY(100%);
-  }
-}
-
 @media not all and (min-width: 768px) {
   .overlaySheet {
     align-items: flex-end;
   }
 
-  .sheet {
-    animation: sheetEnter var(--ds-duration-panel) var(--ds-ease-sheet) backwards;
-  }
-
+  .sheet,
   .sheetLeaving {
-    animation: sheetLeave 0.24s var(--ds-ease-sheet) forwards;
+    animation: none;
   }
 }
 

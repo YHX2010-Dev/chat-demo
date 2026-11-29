@@ -24,7 +24,8 @@ import { onUploadNotice } from '../services/attachments.js'
 import { Button } from '../components/base/Button.js'
 import { stopReadAloud } from '../services/speech/readAloud.js'
 import { CollapsedSider } from '../components/sider/CollapsedSider.js'
-import { closeMobileSider } from '../components/sider/mobileSiderState.js'
+import { closeMobileSider, useMobileSider } from '../components/sider/mobileSiderState.js'
+import { useSettingsDialog } from '../components/settings/settingsDialogState.js'
 import { MobileSider, Sider } from '../components/sider/Sider.js'
 import styles from './App.module.css'
 
@@ -34,6 +35,8 @@ export const App = () => {
   const locale = useSettings((state) => state.locale)
   // 移动端侧边栏以独立抽屉管理开合状态
   const siderCollapsed = useSettings((state) => state.siderCollapsed) && !isMobile
+  const mobileSiderOpen = useMobileSider((state) => state.open)
+  const settingsOpen = useSettingsDialog((state) => state.open)
   const ready = useChatStore((state) => state.ready)
   const initError = useChatStore((state) => state.initError)
   const saveError = useChatStore((state) => Object.values(state.sessionSaveErrors).some(Boolean))
@@ -71,6 +74,21 @@ export const App = () => {
   // 移动端选中会话、切换布局后收起抽屉
   useEffect(closeMobileSider, [activeId, isMobile])
 
+  /*
+   * 移动端弹层（抽屉 / 设置面板）打开时，把底层内容标记为"被遮挡"：
+   * 由 CSS 让聊天区整体后退一点并压暗背景，弹层才像是浮在上面而不是贴在同一层。
+   * 设置面板优先——从抽屉里打开设置时，抽屉正在收起，层次应以面板为准。
+   */
+  useEffect(() => {
+    const occluded = !isMobile ? null : settingsOpen ? 'dialog' : mobileSiderOpen ? 'sider' : null
+    if (occluded) {
+      document.body.setAttribute('data-ds-occluded', occluded)
+    } else {
+      document.body.removeAttribute('data-ds-occluded')
+    }
+    return () => document.body.removeAttribute('data-ds-occluded')
+  }, [isMobile, mobileSiderOpen, settingsOpen])
+
   useEffect(() => {
     void initChat()
     // 首次打开先在设置里输入 API Key
@@ -80,6 +98,12 @@ export const App = () => {
   return (
     <>
       <div ref={frameRef} className={styles.frame}>
+        {/*
+         * 弹层打开时压暗背景的底层。
+         * 放在 main 之前、且不设 z-index，靠文档顺序落在聊天区之下，
+         * 这样后退后的聊天区是浮在暗底上的，圆角与阴影才看得出层次。
+         */}
+        <div className={styles.scrim} aria-hidden />
         {/* 侧栏保持挂载，用类名驱动宽度动画；直接卸载会瞬间消失，没有过渡过程 */}
         {isMobile ? (
           <MobileSider />

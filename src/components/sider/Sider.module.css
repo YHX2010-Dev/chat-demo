@@ -238,6 +238,15 @@
   bottom: 0;
   left: 0;
   z-index: 800;
+  /* 抽屉浮在后退的聊天区之上，用投影把两层分开 */
+  box-shadow: 8px 0 32px rgb(0 0 0 / 0.24);
+
+  /* 深色下投影几乎看不见，改用右侧亮边标出交界 */
+  [data-ds-dark-theme] & {
+    box-shadow:
+      1px 0 0 rgb(255 255 255 / 0.07),
+      8px 0 40px rgb(0 0 0 / 0.6);
+  }
   /* 移动端抽屉从左侧滑入 */
   animation: drawerEnter var(--ds-duration-layout) var(--ds-ease-sheet) backwards;
 }
