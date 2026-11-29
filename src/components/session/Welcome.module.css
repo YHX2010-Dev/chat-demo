@@ -15,7 +15,7 @@
   margin: auto;
   padding: 0 32px 64px;
   /* 新会话时欢迎语淡入上浮，与切换会话的内容淡入保持一致 */
-  animation: welcomeEnter var(--ds-duration-panel) var(--ds-ease-smooth) backwards;
+  animation: welcomeEnter var(--ds-duration-base) var(--ds-ease-out) backwards;
 }
 
 @keyframes welcomeEnter {

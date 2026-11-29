@@ -8,7 +8,7 @@
   justify-content: center;
   background-color: rgba(0, 0, 0, var(--overlay-opacity));
   backdrop-filter: blur(2px);
-  animation: overlayEnter var(--ds-duration-base) var(--ds-ease-smooth) backwards;
+  animation: overlayEnter var(--ds-duration-base) var(--ds-ease-out) backwards;
 
   [data-ds-dark-theme] & {
     --overlay-opacity: 0.6;
@@ -43,7 +43,7 @@
     0 0 4px 0 rgba(0, 0, 0, 0.02),
     0 12px 32px 0 rgba(0, 0, 0, 0.08);
   /* 从略小、略低的位置弹入，配合遮罩淡入形成层次 */
-  animation: dialogEnter var(--ds-duration-panel) var(--ds-ease-spring) backwards;
+  animation: dialogEnter var(--ds-duration-panel) var(--ds-ease-sheet) backwards;
 }
 
 @keyframes dialogEnter {

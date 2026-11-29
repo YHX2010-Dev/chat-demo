@@ -11,7 +11,7 @@
   color: var(--dsw-alias-label-primary);
   cursor: pointer;
   /* 会话列表出现时轻微上浮，避免整列同时"蹦"出来 */
-  animation: itemEnter var(--ds-duration-base) var(--ds-ease-smooth) backwards;
+  animation: itemEnter var(--ds-duration-base) var(--ds-ease-out) backwards;
   transition:
     background-color var(--ds-transition-duration) var(--ds-ease-in-out),
     color var(--ds-transition-duration) var(--ds-ease-in-out);

@@ -16,23 +16,28 @@ body {
 
   --ds-font-size-m: 14px;
 
-  /* 全局默认缓动：Apple HIG 观感的快起缓收，替换原先偏机械的 ease-in-out */
-  --ds-ease-in-out: cubic-bezier(0.25, 0.1, 0.25, 1);
-
   /*
-   * 动效曲线，参考 Apple HIG 的"平滑但不机械"的观感：
-   * - ease-smooth：标准过渡，起步快、收尾慢，接近系统的 ease-out 但更饱满
-   * - ease-spring：带轻微回弹，用于展开/收起这类有"物理感"的形变
-   * - ease-in-out-标准：进入与离开对称，用于渐隐渐显
-   * 时长分级：微交互 0.16s、常规 0.24s、面板级 0.32s、大形变 0.42s
+   * 动效 token。原则是"克制"：动效只在状态变化时出现，
+   * 高频路径（滚动、流式追加）不做过渡动画。
+   *
+   * 曲线分工：
+   * - ease-out   内容入场（消息、卡片淡入上移）。起步快、收尾缓，像物体会停住
+   * - ease-standard 颜色与常规微交互（hover、背景色）
+   * - ease-sheet 面板类形变（弹窗、抽屉、侧栏），苹果 sheet 常用曲线
+   * - ease-spring 仅用于"直接操作"（滑块、按压回弹），内容入场不要用，否则显廉价
    */
-  --ds-ease-smooth: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --ds-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ds-ease-standard: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --ds-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
   --ds-ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
-  --ds-ease-snappy: cubic-bezier(0.2, 0, 0, 1);
 
-  --ds-duration-fast: 0.16s;
+  /* 兼容既有引用：颜色与微交互统一走 standard */
+  --ds-ease-in-out: var(--ds-ease-standard);
+  --ds-ease-smooth: var(--ds-ease-standard);
+
+  --ds-duration-fast: 0.12s;
   --ds-duration-base: 0.24s;
-  --ds-duration-panel: 0.32s;
+  --ds-duration-panel: 0.36s;
   --ds-duration-layout: 0.42s;
 
   --ds-font-family-code:

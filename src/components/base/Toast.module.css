@@ -21,13 +21,13 @@
   box-shadow:
     0 0 4px 2px rgba(0, 0, 0, 0.04),
     0 4px 16px 0 rgba(0, 0, 0, 0.1);
-  animation: enter var(--ds-duration-panel) var(--ds-ease-spring) backwards;
+  animation: enter var(--ds-duration-base) var(--ds-ease-out) backwards;
   pointer-events: none;
 }
 
 /* 退场：向上淡出并轻微缩小，与入场的弹入呼应 */
 .leaving {
-  animation: leave 0.18s var(--ds-ease-smooth) both;
+  animation: leave 0.15s var(--ds-ease-out) both;
 }
 
 @keyframes leave {
@@ -79,5 +79,11 @@
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
   }
 }

@@ -314,3 +314,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer,
+  .dotInner,
+  .area {
+    animation: none;
+  }
+}

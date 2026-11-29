@@ -18,8 +18,8 @@
   transition:
     background-color var(--ds-transition-duration) var(--ds-ease-in-out),
     opacity var(--ds-transition-duration) var(--ds-ease-in-out),
-    transform var(--ds-duration-fast) var(--ds-ease-smooth),
-    box-shadow var(--ds-transition-duration) var(--ds-ease-in-out);
+    transform var(--ds-duration-fast) var(--ds-ease-out),
+    box-shadow var(--ds-transition-duration) var(--ds-ease-standard);
 
   /* 按下时轻微回缩，提供触感反馈 */
   &:active:not(:disabled) {

@@ -4,7 +4,7 @@
   align-items: flex-end;
   padding-bottom: 16px;
   /* 新消息淡入上浮，只在挂载时播放一次，流式更新不会重放 */
-  animation: messageEnter var(--ds-duration-panel) var(--ds-ease-smooth) backwards;
+  animation: messageEnter var(--ds-duration-base) var(--ds-ease-out) backwards;
 
   &.isFirst {
     padding-top: 34px;
