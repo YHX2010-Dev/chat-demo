@@ -29,6 +29,70 @@
   margin-left: 113px;
 }
 
+/* 消息区：占满标题栏与输入区之间的空间 */
+.body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* 会话内容加载中的占位区：只占消息列表的位置，不改变输入框所在的位置 */
+.loadingArea {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.loadingAction {
+  display: flex;
+  justify-content: center;
+  padding-bottom: 16px;
+}
+
+.retryButton {
+  padding: 6px 16px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 100px;
+  background-color: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color var(--ds-duration-fast) var(--ds-ease-standard);
+
+  &:hover {
+    background-color: var(--dsw-alias-interactive-bg-hover);
+  }
+}
+
+.loadingText {
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--dsw-alias-label-tertiary);
+  /* 淡入而不是直接出现，避免与输入框的落位动画抢注意力 */
+  animation: loadingTextEnter var(--ds-duration-base) var(--ds-ease-out) backwards;
+}
+
+@keyframes loadingTextEnter {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loadingText {
+    animation: none;
+  }
+}
+
 .inputContainer {
   position: sticky;
   bottom: 0;

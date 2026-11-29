@@ -109,37 +109,30 @@ export const App = () => {
           ) : null}
           <div className={styles.content}>
             {siderCollapsed ? <CollapsedSider /> : null}
-            {!ready || (activeId !== null && !session) ? (
+            {!ready ? (
               <div className={styles.loadingView}>
                 {isMobile ? <MobileHeader /> : null}
                 <div className={styles.loadingState} role="status" aria-live="polite">
-                  <span>
-                    {(!ready ? initError : sessionLoadError)
-                      ? t(!ready ? 'sessionListLoadFailed' : 'sessionLoadFailed')
-                      : t('sessionLoading')}
-                  </span>
-                  {(!ready ? initError : sessionLoadError) ? (
-                    <Button
-                      variant="outlined"
-                      size="m"
-                      onClick={() => {
-                        if (!ready) {
-                          void initChat()
-                        } else if (activeId !== null) {
-                          selectSession(activeId)
-                        }
-                      }}
-                    >
+                  <span>{initError ? t('sessionListLoadFailed') : t('sessionLoading')}</span>
+                  {initError ? (
+                    <Button variant="outlined" size="m" onClick={() => void initChat()}>
                       {t('retry')}
                     </Button>
                   ) : null}
                 </div>
               </div>
-            ) : session ? (
+            ) : activeId !== null ? (
+              /*
+               * 打开会话后立刻挂载会话页，内容未就绪时由 SessionView 自己显示占位。
+               * 这样输入框始终是同一个节点，从首页滑下来的动画不会被中途打断。
+               */
               <SessionView
-                session={session}
+                sessionId={activeId}
+                session={session ?? null}
                 streaming={streaming}
                 siderCollapsed={siderCollapsed}
+                loadFailed={sessionLoadError}
+                onRetry={() => selectSession(activeId)}
               />
             ) : (
               <Welcome />

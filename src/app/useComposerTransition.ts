@@ -8,49 +8,64 @@ const SESSION_SELECTOR = '[data-chat-input="session"]'
 /** 与 theme.css 的 --ds-duration-layout 保持一致 */
 const DURATION_MS = 420
 
+/** 位移用的曲线：起步快、收尾长，大跨度的位移用 sheet 曲线落位最自然 */
 const easing = () => {
-  const value = getComputedStyle(document.body).getPropertyValue('--ds-ease-smooth').trim()
-  return value || 'cubic-bezier(0.25, 0.1, 0.25, 1)'
+  const value = getComputedStyle(document.body).getPropertyValue('--ds-ease-sheet').trim()
+  return value || 'cubic-bezier(0.32, 0.72, 0, 1)'
 }
 
 const prefersReducedMotion = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
- * 首页输入框 → 会话输入框的位移过渡。
+ * 首页输入框 ↔ 会话输入框的位移过渡（双向）。
  *
  * 两者是不同组件里独立的 DOM 节点（首页居中、会话贴底），直接切换会"瞬移"。
- * 这里用 FLIP：切换前记录首页输入框的位置，切换后让会话输入框从旧位置
- * 平移到新位置，形成输入框一路下滑到底部的效果。
+ * 这里用 FLIP：切换前记录当前输入框的位置，切换后让新的输入框从旧位置
+ * 平移到新位置——开始对话时一路滑到底部，新建对话时再弹回中间。
  */
 export const useComposerTransition = (sessionId: string | null) => {
+  /** 两个输入框最近一次的位置，切换后用来做位移起点 */
   const homeRectRef = useRef<DOMRect | null>(null)
+  const sessionRectRef = useRef<DOMRect | null>(null)
   const previousIdRef = useRef(sessionId)
 
-  // 停留在首页时持续刷新位置记录（窗口尺寸、侧栏开合都会影响它）
+  // 停留在某一侧时持续刷新该侧的位置记录（窗口尺寸、侧栏开合都会影响它）
   useLayoutEffect(() => {
     if (sessionId === null) {
-      const el = document.querySelector<HTMLElement>(HOME_SELECTOR)
-      homeRectRef.current = el?.getBoundingClientRect() ?? null
+      homeRectRef.current =
+        document.querySelector<HTMLElement>(HOME_SELECTOR)?.getBoundingClientRect() ?? null
+    } else {
+      sessionRectRef.current =
+        document.querySelector<HTMLElement>(SESSION_SELECTOR)?.getBoundingClientRect() ?? null
     }
   })
 
   useLayoutEffect(() => {
-    const wasHome = previousIdRef.current === null
+    const previous = previousIdRef.current
     previousIdRef.current = sessionId
 
-    if (!wasHome || sessionId === null || !homeRectRef.current) {
+    // 同一侧内的变化（如切换会话）不涉及位移过渡
+    if ((previous === null) === (sessionId === null)) {
       return
     }
 
-    const from = homeRectRef.current
-    homeRectRef.current = null
+    const goingToSession = sessionId !== null
+    const from = goingToSession ? homeRectRef.current : sessionRectRef.current
+    const selector = goingToSession ? SESSION_SELECTOR : HOME_SELECTOR
 
-    if (prefersReducedMotion()) {
+    // 用掉即清空，避免下次误用旧位置
+    if (goingToSession) {
+      homeRectRef.current = null
+    } else {
+      sessionRectRef.current = null
+    }
+
+    if (!from || prefersReducedMotion()) {
       return
     }
 
-    const el = document.querySelector<HTMLElement>(SESSION_SELECTOR)
+    const el = document.querySelector<HTMLElement>(selector)
     if (!el) {
       return
     }

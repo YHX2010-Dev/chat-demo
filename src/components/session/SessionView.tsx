@@ -7,19 +7,34 @@ import { MessageList } from '../messages/MessageList.js'
 import { MobileHeader } from './MobileHeader.js'
 import styles from './SessionView.module.css'
 
-/** 会话页：标题栏（移动端为顶栏）+ 消息列表，输入框吸底 */
+/**
+ * 会话页：标题栏（移动端为顶栏）+ 消息列表 + 吸底输入框。
+ *
+ * `session` 为 null 表示内容仍在加载：此时只把消息区换成占位，输入框照常渲染。
+ * 关键是"加载中"和"加载完成"共用同一个组件、同一处输入框，
+ * 这样 React 不会重建 ChatInput，首页落位动画可以在加载完成后继续跑完，
+ * 不会出现"动画没过完就被强行按下"。
+ */
 export const SessionView = ({
+  sessionId,
   session,
   streaming,
   siderCollapsed,
+  loadFailed = false,
+  onRetry,
 }: {
-  session: Session
+  sessionId: string
+  session: Session | null
   streaming: boolean
   siderCollapsed: boolean
+  /** 加载失败：显示错误与重试，而不是一直转圈 */
+  loadFailed?: boolean
+  onRetry?: () => void
 }) => {
   const t = useTranslate()
   const isMobile = useIsMobile()
-  const title = session.title || t('untitledChat')
+  const title = session ? session.title || t('untitledChat') : ''
+
   return (
     <div className={styles.view}>
       {isMobile ? (
@@ -31,16 +46,28 @@ export const SessionView = ({
           </div>
         </div>
       )}
-      <MessageList
-        session={session}
-        streaming={streaming}
-        footer={
-          <div className={styles.inputContainer}>
-            <ChatInput sessionId={session.id} />
-            <div className={styles.caveat}>{t('contentCaveat')}</div>
+      <div className={styles.body}>
+        {session ? (
+          <MessageList session={session} streaming={streaming} />
+        ) : (
+          <div className={styles.loadingArea} role="status" aria-live="polite">
+            <span className={styles.loadingText}>
+              {loadFailed ? t('sessionLoadFailed') : t('sessionLoading')}
+            </span>
           </div>
-        }
-      />
+        )}
+        {loadFailed && !session && onRetry ? (
+          <div className={styles.loadingAction}>
+            <button type="button" className={styles.retryButton} onClick={onRetry}>
+              {t('retry')}
+            </button>
+          </div>
+        ) : null}
+      </div>
+      <div className={styles.inputContainer}>
+        <ChatInput sessionId={sessionId} />
+        <div className={styles.caveat}>{t('contentCaveat')}</div>
+      </div>
     </div>
   )
 }
