@@ -4,14 +4,16 @@ English | [简体中文](README.zh-CN.md)
 
 A static chat demo powered by the DeepSeek API. No application backend is required: the browser connects directly to the configured API service.
 
-You can [try the app online](https://deepseek-ai.github.io/chat-demo/) or download the archive from [Releases](https://github.com/deepseek-ai/deepseek-chat-demo/releases), extract it, and double-click `index.html` to use it locally without installation or a build. Enter your API key in Settings before your first chat.
+> This is a fork of [deepseek-ai/chat-demo](https://github.com/deepseek-ai/chat-demo), with additional work on theming, motion, PWA support and build output. Upstream is licensed under the MIT License, Copyright (c) 2026 DeepSeek; see [LICENSE](LICENSE).
+
+You can [try the app online](https://YHX2010-Dev.github.io/chat-demo/) or download the archive from [Releases](https://github.com/YHX2010-Dev/chat-demo/releases), extract it, and double-click `index.html` to use it locally without installation or a build. Enter your API key in Settings before your first chat.
 
 ## Getting started
 
 Install Node.js 22.12+ and pnpm, then run:
 
 ```sh
-git clone https://github.com/deepseek-ai/chat-demo.git
+git clone https://github.com/YHX2010-Dev/chat-demo.git
 cd chat-demo
 pnpm install
 pnpm dev
