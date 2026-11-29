@@ -23,6 +23,7 @@ export const en = {
   sessionItemMenuRenameOption: 'Rename',
   more: 'More',
   close: 'Close',
+  scrollToBottom: 'Scroll to bottom',
   sessionHistoryTimelineLabelToday: 'Today',
   sessionHistoryTimelineLabelYesterday: 'Yesterday',
   sessionHistoryTimelineLabel7days: '7 Days',
@@ -188,6 +189,6 @@ export const en = {
   ttsFailed: 'Failed to read aloud. Please try again later.',
   retry: 'Retry',
   latestReminderLanguage: 'English',
-  settingsLocaleZhCN: 'Simplified Chinese',
+  settingsLocaleZhCN: '简体中文 (Simplified Chinese)',
   settingsLocaleEnUS: 'English',
 } satisfies Record<keyof typeof zh, string>
