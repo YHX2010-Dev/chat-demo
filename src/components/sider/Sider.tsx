@@ -143,19 +143,22 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
 /** 移动端抽屉：浮在页面上方，点空白区域关闭。 */
 export const MobileSider = () => {
   const open = useMobileSider((state) => state.open)
+  const closing = useMobileSider((state) => state.closing)
   /*
-   * 抽屉同样用过渡实现进出：中途反向时能从当前位置滑回去。
-   * 首帧保持收起状态，下一帧再翻成展开，过渡才有起点可插值。
+   * 抽屉用过渡实现进出：中途反向时能从当前位置滑回去。
+   *
+   * 注意 closing 也必须参与判断：关闭时 open 还要保持 360ms 才卸载，
+   * 只看 open 的话这 360ms 里抽屉会停在原地不动，然后突然消失。
    */
   const [entered, setEntered] = useState(false)
   useLayoutEffect(() => {
-    if (!open) {
+    if (!open || closing) {
       setEntered(false)
       return
     }
     const frame = window.requestAnimationFrame(() => setEntered(true))
     return () => window.cancelAnimationFrame(frame)
-  }, [open])
+  }, [open, closing])
 
   if (!open) {
     return null
