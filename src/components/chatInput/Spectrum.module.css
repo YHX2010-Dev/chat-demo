@@ -22,7 +22,12 @@
   width: 2px;
   height: 5px;
   border-radius: 1px;
-  background-color: var(--dsw-alias-button-info-hover, #679efe);
+  /*
+   * 原来引用了一个不存在的变量（--dsw-alias-button-info-hover），
+   * 回落成写死的蓝色，导致频谱永远是蓝色、不跟随强调色。
+   * 改用强调色文字色：各主题下都与整体配色一致且对比足够。
+   */
+  background-color: var(--dsw-alias-brand-text);
   transform-origin: center;
   will-change: transform;
 }

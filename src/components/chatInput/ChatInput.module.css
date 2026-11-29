@@ -21,10 +21,11 @@
 }
 
 .home {
+  /* 阴影统一用中性色，不再混入旧版蓝色调，避免与当前强调色冲突 */
   box-shadow:
-    0 4px 12px 0 rgba(0, 0, 0, 0.02),
-    0 2px 2px 0 rgba(72, 104, 178, 0.01),
-    0 30px 60px 0 rgba(72, 104, 178, 0.03);
+    0 4px 12px 0 rgb(0 0 0 / 0.02),
+    0 2px 2px 0 rgb(0 0 0 / 0.01),
+    0 30px 60px 0 rgb(0 0 0 / 0.03);
 
   [data-ds-dark-theme] & {
     box-shadow: none;
