@@ -24,8 +24,38 @@ const RUNTIME = `chat-demo-runtime-${VERSION}`
 /** 预缓存的单个资源失败不应导致整次安装失败，逐个落在缓存里 */
 const precache = async () => {
   const cache = await caches.open(PRECACHE)
+  /*
+   * 版本号由构建产物的内容派生，只要产物不变，新 SW 与旧 SW 逐字节相同，
+   * 浏览器不会触发安装——因此这里只处理"产物确实变了"的情况。
+   *
+   * 文件名带 contenthash 的资源，同一个 URL 的内容永远相同，
+   * 可以直接从上一版缓存搬过来，不必重新下载（主包有 400KB+）。
+   * 不带 hash 的 index.html、manifest、图标则必须重新取。
+   */
+  const isHashed = (url) => /\.[0-9a-f]{8,}\.(js|css)$/.test(url)
+  const previousCaches = (await caches.keys()).filter((key) => key !== PRECACHE)
+
+  /** 在旧版本缓存里找同名文件，命中就搬进当前缓存 */
+  const reuse = async (url) => {
+    if (!isHashed(url)) {
+      return false
+    }
+    for (const key of previousCaches) {
+      const oldCache = await caches.open(key)
+      const hit = await oldCache.match(url)
+      if (hit) {
+        await cache.put(url, hit)
+        return true
+      }
+    }
+    return false
+  }
+
   await Promise.all(
     PRECACHE_MANIFEST.map(async (url) => {
+      if (await reuse(url)) {
+        return
+      }
       try {
         // 用 cache: 'reload' 绕过 HTTP 缓存，确保拿到的是本次构建的真实文件
         const response = await fetch(new Request(url, { cache: 'reload' }))

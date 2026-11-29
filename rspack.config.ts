@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import fs, { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -75,9 +76,30 @@ class ServiceWorkerPlugin {
 
           const manifest = precache.map((file) => `./${file}`)
 
+          /*
+           * 版本号由预缓存清单里各文件的实际内容派生，而不是时间戳。
+           *
+           * 用时间戳会让每次构建——哪怕产物一个字节都没变——都换一个缓存名，
+           * 于是 Service Worker 重新安装、把几百 KB 的预缓存全量重下一遍。
+           * 内容哈希只在实际产物变化时才改变，产物不变时连 sw.js 都逐字节相同，
+           * 浏览器直接跳过更新。
+           */
+          const digest = createHash('sha256')
+          for (const file of precache) {
+            const content = compilation.getAsset(file)?.source.source()
+            digest.update(file)
+            // 分开调用以匹配 update() 的字符串 / 字节重载
+            if (typeof content === 'string') {
+              digest.update(content)
+            } else if (content) {
+              digest.update(new Uint8Array(content))
+            }
+          }
+          const revision = digest.digest('hex').slice(0, 12)
+
           const template = fs.readFileSync(path.resolve(root, 'src/sw.js'), 'utf8')
           const source = template
-            .replace('__SW_VERSION__', `${version}-${Date.now()}`)
+            .replace('__SW_VERSION__', `${version}-${revision}`)
             .replace('__PRECACHE_MANIFEST__', JSON.stringify(manifest, null, 2))
 
           compilation.emitAsset('sw.js', new RawSource(source))

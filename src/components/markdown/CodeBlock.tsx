@@ -1,5 +1,5 @@
 import { useTranslate } from '../../i18n/index.js'
-import { memo, useEffect, useMemo, useReducer, useState } from 'react'
+import { memo, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import Prism from 'prismjs'
 import {
   getHighlightLang,
@@ -26,6 +26,8 @@ const CodeInfoRow = ({
 }) => {
   const t = useTranslate()
   const [copied, setCopied] = useState(false)
+  const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(timerRef.current), [])
   return (
     <div className={styles.container}>
       {onToggleDiagram ? (
@@ -59,7 +61,9 @@ const CodeInfoRow = ({
             return
           }
           setCopied(true)
-          setTimeout(() => setCopied(false), 1500)
+          // 连续点击会重排计时，先清掉上一次，否则复位时机被前一次提前触发
+          clearTimeout(timerRef.current)
+          timerRef.current = setTimeout(() => setCopied(false), 1500)
         }}
       >
         {copied ? <IconCheckOutline16 /> : <IconCopyOutline16 />}
