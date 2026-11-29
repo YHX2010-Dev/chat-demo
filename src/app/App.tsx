@@ -109,6 +109,12 @@ export const App = () => {
 
   return (
     <>
+      {/*
+       * 设置面板把整个应用（含边栏）一起缩小后退，
+       * 缩小后的 frame 外面需要一层暗底才看得出层次；
+       * 这层必须放在 frame 之外，否则会跟着一起缩小。
+       */}
+      <div className={styles.backdrop} aria-hidden />
       <div ref={frameRef} className={styles.frame}>
         {/*
          * 弹层打开时压暗背景的底层。

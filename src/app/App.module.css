@@ -39,6 +39,24 @@
   display: flex;
   overflow: hidden;
   background-color: var(--dsw-alias-bg-base);
+  transform-origin: center center;
+  transition:
+    transform var(--ds-duration-panel) var(--ds-ease-sheet),
+    border-radius var(--ds-duration-panel) var(--ds-ease-sheet),
+    box-shadow var(--ds-duration-panel) var(--ds-ease-out);
+}
+
+/*
+ * 缩小的 frame 之外要有一层暗底，否则缩完只剩一圈同色的空隙，看不出层次。
+ * 固定在视口上、且在 frame 之前，靠文档顺序落在 frame 下面，不跟着缩放。
+ */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgb(0 0 0 / 0.55);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--ds-duration-panel) var(--ds-ease-out);
 }
 
 .main {
@@ -67,16 +85,30 @@
   transition: opacity var(--ds-duration-panel) var(--ds-ease-out);
 }
 
-:global(body[data-ds-occluded]) .scrim {
+:global(body[data-ds-occluded='sider']) .scrim {
+  opacity: 1;
+}
+
+:global(body[data-ds-occluded='sheet']) .backdrop {
   opacity: 1;
 }
 
 /*
- * 弹层打开时聊天区后退成一张卡片：缩小 + 圆角 + 投影。
- * 只作用于 main，抽屉与设置面板都不在其中，不会被一起缩小。
+ * 抽屉打开：只让主区域后退，抽屉本身保持原尺寸滑到上面。
  */
 @media not all and (min-width: 768px) {
-  :global(body[data-ds-occluded]) .main {
+  :global(body[data-ds-occluded='sider']) .main {
+    overflow: hidden;
+    border-radius: 18px;
+    transform: scale(0.94);
+    box-shadow: 0 18px 48px rgb(0 0 0 / 0.32);
+  }
+
+  /*
+   * 设置面板打开：整个应用（含还没收起的抽屉）作为一个整体后退，
+   * 抽屉不能自己先关掉——那样层次就断了。
+   */
+  :global(body[data-ds-occluded='sheet']) .frame {
     overflow: hidden;
     border-radius: 18px;
     transform: scale(0.94);
@@ -87,7 +119,8 @@
    * 深色下画布与抽屉都接近纯黑，单靠投影分不出层。
    * 补一圈 1px 亮边——暗色界面里边缘高光比投影更能表达层次。
    */
-  :global(body[data-ds-dark-theme][data-ds-occluded]) .main {
+  :global(body[data-ds-dark-theme][data-ds-occluded='sider']) .main,
+  :global(body[data-ds-dark-theme][data-ds-occluded='sheet']) .frame {
     box-shadow:
       0 0 0 1px rgb(255 255 255 / 0.09),
       0 18px 48px rgb(0 0 0 / 0.55);
@@ -96,7 +129,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .main,
-  .scrim {
+  .frame,
+  .scrim,
+  .backdrop {
     transition: none;
   }
 }

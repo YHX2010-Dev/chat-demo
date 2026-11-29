@@ -92,17 +92,7 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
         </div>
       </div>
       <div className={styles.bottom}>
-        <button
-          type="button"
-          className={styles.settings}
-          onClick={() => {
-            // 移动端从抽屉里打开设置：先收起抽屉，避免两层弹层叠在一起
-            if (mobile) {
-              closeMobileSider()
-            }
-            openSettings('general')
-          }}
-        >
+        <button type="button" className={styles.settings} onClick={() => openSettings('general')}>
           <span className={styles.settingsIcon}>
             <IconSettingsOutline16 />
           </span>
