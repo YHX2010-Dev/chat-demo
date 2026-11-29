@@ -1,7 +1,8 @@
 import clsx from 'clsx'
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslate } from '../../i18n/index.js'
+import { addOverlayLayer, removeOverlayLayer } from '../../app/overlayLayers.js'
 import { useIsMobile } from '../../app/viewport.js'
 import { IconCloseOutline16 } from './icons.js'
 import { IconButton } from './IconButton.js'
@@ -10,8 +11,10 @@ import styles from './Modal.module.css'
 /** 当前打开的弹窗，后打开的在末尾；叠放时 Esc 只关闭最上层 */
 const openModals: object[] = []
 
-/** 退场动画时长，需与 Modal.module.css 的 overlayLeave / dialogLeave / sheetLeave 一致 */
+/** 退场动画时长，需与 Modal.module.css 的 overlayLeave / dialogLeave 一致 */
 const EXIT_MS = 240
+/** 底部面板的退场时长，需与 sheetLeave 及聊天区后退的过渡一致 */
+const SHEET_EXIT_MS = 360
 
 /** 遮罩 + 居中卡片，Esc / 点遮罩关闭 */
 export const Modal = ({
@@ -44,19 +47,37 @@ export const Modal = ({
   onCloseRef.current = onClose
 
   /*
+   * 底部面板打开期间，让背后的内容同步后退（缩小 + 压暗）。
+   *
+   * 标记由 Modal 自己维护而不是由父组件的 open 状态驱动：
+   * 父组件要等退场动画结束才认为弹窗关闭，若由它驱动，
+   * 背景要等面板滑完了才开始放大，看起来就是"晚一步"。
+   */
+  useLayoutEffect(() => {
+    if (!sheet) {
+      return
+    }
+    addOverlayLayer('sheet')
+    return () => removeOverlayLayer('sheet')
+  }, [sheet])
+
+  /*
    * 退场：先播放淡出/缩小，动画结束后再通知父组件卸载。
    * 父组件是条件渲染的，直接调用 onClose 会让弹窗"啪"地消失，没有收起的余地。
-   *
-   * 移动端底部面板没有位移动画，等满 240ms 只会让人觉得卡，直接卸载即可。
    */
   const [leaving, setLeaving] = useState(false)
   const leavingRef = useRef(false)
   const closeTimer = useRef(0)
-  const exitMs = sheet ? 0 : EXIT_MS
+  const exitMs = sheet ? SHEET_EXIT_MS : EXIT_MS
   const requestClose = useCallback(() => {
     if (leavingRef.current) {
       return
     }
+    /*
+     * 退场一开始就撤掉遮挡标记：背景放大与面板滑出同时进行。
+     * 等面板滑完再撤会让页面停顿一下才回弹。
+     */
+    removeOverlayLayer('sheet')
     leavingRef.current = true
     setLeaving(true)
     closeTimer.current = window.setTimeout(() => onCloseRef.current(), exitMs)

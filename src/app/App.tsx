@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
 import { useTranslate } from '../i18n/index.js'
 import { useSettings } from '../services/settings.js'
 import { useIsMobile, useMobileViewport, usePreventPageScroll } from './viewport.js'
@@ -25,8 +25,8 @@ import { Button } from '../components/base/Button.js'
 import { stopReadAloud } from '../services/speech/readAloud.js'
 import { CollapsedSider } from '../components/sider/CollapsedSider.js'
 import { closeMobileSider, useMobileSider } from '../components/sider/mobileSiderState.js'
-import { useSettingsDialog } from '../components/settings/settingsDialogState.js'
 import { MobileSider, Sider } from '../components/sider/Sider.js'
+import { addOverlayLayer, removeOverlayLayer } from './overlayLayers.js'
 import styles from './App.module.css'
 
 export const App = () => {
@@ -36,7 +36,7 @@ export const App = () => {
   // 移动端侧边栏以独立抽屉管理开合状态
   const siderCollapsed = useSettings((state) => state.siderCollapsed) && !isMobile
   const mobileSiderOpen = useMobileSider((state) => state.open)
-  const settingsOpen = useSettingsDialog((state) => state.open)
+  const mobileSiderClosing = useMobileSider((state) => state.closing)
   const ready = useChatStore((state) => state.ready)
   const initError = useChatStore((state) => state.initError)
   const saveError = useChatStore((state) => Object.values(state.sessionSaveErrors).some(Boolean))
@@ -75,19 +75,31 @@ export const App = () => {
   useEffect(closeMobileSider, [activeId, isMobile])
 
   /*
-   * 移动端弹层（抽屉 / 设置面板）打开时，把底层内容标记为"被遮挡"：
-   * 由 CSS 让聊天区整体后退一点并压暗背景，弹层才像是浮在上面而不是贴在同一层。
-   * 设置面板优先——从抽屉里打开设置时，抽屉正在收起，层次应以面板为准。
+   * 移动端抽屉打开时让聊天区后退（缩小 + 压暗），抽屉才像是浮在上面。
+   *
+   * 用 useLayoutEffect 而不是 useEffect：后者在绘制之后才执行，
+   * 后退动画会比抽屉晚一帧起步。
+   *
+   * 抽屉进入退场阶段（closing）就立刻撤销标记，
+   * 让放大与滑出同时开始，而不是等抽屉彻底消失才放大。
+   *
+   * 设置面板的那一份由 Modal 自己维护（它的生命周期只有它知道），
+   * 两者用不同属性名，互不覆盖。
    */
-  useEffect(() => {
-    const occluded = !isMobile ? null : settingsOpen ? 'dialog' : mobileSiderOpen ? 'sider' : null
-    if (occluded) {
-      document.body.setAttribute('data-ds-occluded', occluded)
-    } else {
-      document.body.removeAttribute('data-ds-occluded')
+  /*
+   * 移动端抽屉打开时让聊天区后退（缩小 + 压暗），抽屉才像是浮在上面。
+   * 抽屉进入退场阶段（closing）就立刻撤销，让放大与滑出同时开始。
+   * 与设置面板共用一层计数，两者交接时背景不会闪回原大小。
+   */
+  useLayoutEffect(() => {
+    const occluded = isMobile && mobileSiderOpen && !mobileSiderClosing
+    if (!occluded) {
+      removeOverlayLayer('sider')
+      return
     }
-    return () => document.body.removeAttribute('data-ds-occluded')
-  }, [isMobile, mobileSiderOpen, settingsOpen])
+    addOverlayLayer('sider')
+    return () => removeOverlayLayer('sider')
+  }, [isMobile, mobileSiderOpen, mobileSiderClosing])
 
   useEffect(() => {
     void initChat()
