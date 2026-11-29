@@ -4,34 +4,8 @@
   height: 500px;
   max-height: calc(100vh - 32px);
   padding: 19px 24px 22px;
-  /*
-   * 毛玻璃：半透明底色 + 背景模糊，让背后的页面透出模糊的光影。
-   * 底色不用纯色而取略低的透明度，才有材质感；数值偏低会看不清内容，
-   * 所以配合 saturate 提升一点透过来的色彩浓度。
-   */
-  background-color: rgb(255 255 255 / 0.9);
-  /* 只写标准属性，-webkit- 前缀由构建期按目标浏览器自动补全 */
-  backdrop-filter: blur(28px) saturate(1.7);
-}
-
-[data-ds-dark-theme] .dialog {
-  background-color: rgb(30 32 38 / 0.8);
-}
-
-/* 设置里关闭毛玻璃：回退成实色背景，去掉背景模糊 */
-:global(body[data-ds-glass='off']) .dialog,
-:global(body[data-ds-glass='off'][data-ds-dark-theme]) .dialog {
+  /* 实色背景：不再做背景模糊，弹窗内容在任何壁纸/滚动内容上都保持可读 */
   background-color: var(--dsw-alias-bg-layer-2);
-  backdrop-filter: none;
-}
-
-/* 系统禁用透明效果时不启用毛玻璃，改用实色保证可读性 */
-@media (prefers-reduced-transparency: reduce) {
-  .dialog,
-  [data-ds-dark-theme] .dialog {
-    background-color: var(--dsw-alias-bg-layer-2);
-    backdrop-filter: none;
-  }
 }
 
 .dialogMain {
@@ -426,12 +400,16 @@
 }
 
 @media not all and (min-width: 768px) {
+  /*
+   * 移动端底部面板：顶部留出可见的背景与关闭区域，底部让开 Home 指示条。
+   * 高度用 dvh 而不是百分比，避免移动端地址栏收起/展开时面板跟着跳。
+   */
   .dialog {
-    align-self: flex-end;
     width: 100%;
     max-width: none;
-    height: calc(100% - 64px);
-    max-height: 800px;
+    height: calc(100dvh - 56px);
+    max-height: calc(100dvh - 56px);
+    padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
     border-radius: 24px 24px 0 0;
   }
 

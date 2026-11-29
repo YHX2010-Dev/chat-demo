@@ -114,8 +114,6 @@ export const en = {
   avatarMenuSettingsDialogAccentPinkOption: 'Pink',
   avatarMenuSettingsDialogAccentRedOption: 'Red',
   avatarMenuSettingsDialogAccentAmberOption: 'Amber',
-  avatarMenuSettingsDialogGlassItemLabel: 'Frosted glass',
-  avatarMenuSettingsDialogGlassDescription: 'Blurs the background behind dialogs; turn off for a solid background',
   apiKeyStart: 'Enter an API Key to get started',
   apiKeyEdit: 'Edit API Key',
   apiKeyPlaceholder: 'Enter API Key',

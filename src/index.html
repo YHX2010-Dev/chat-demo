@@ -23,7 +23,7 @@
       这段内联脚本在解析到 body 开头时就按已保存的偏好——没保存过则跟随系统——
       把属性设好，让首帧直接是对的颜色。
 
-      设置的属性与 src/app/theme.ts 里的 applyTheme / syncAccent / syncGlass 完全一致，
+      设置的属性与 src/app/theme.ts 里的 applyTheme / syncAccent 完全一致，
       主包执行后重复设同样的值，不会产生任何视觉跳变。
     -->
     <script>
@@ -45,9 +45,6 @@
           }
           if (accent && accent !== 'mono') {
             body.setAttribute('data-ds-accent', accent)
-          }
-          if (localStorage.getItem('chat-demo:frosted-glass') === 'false') {
-            body.setAttribute('data-ds-glass', 'off')
           }
 
           document.documentElement.style.colorScheme = dark ? 'dark' : 'light'

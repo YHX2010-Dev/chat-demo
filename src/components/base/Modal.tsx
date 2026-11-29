@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslate } from '../../i18n/index.js'
+import { useIsMobile } from '../../app/viewport.js'
 import { IconCloseOutline16 } from './icons.js'
 import { IconButton } from './IconButton.js'
 import styles from './Modal.module.css'
@@ -9,8 +10,8 @@ import styles from './Modal.module.css'
 /** 当前打开的弹窗，后打开的在末尾；叠放时 Esc 只关闭最上层 */
 const openModals: object[] = []
 
-/** 退场动画时长，需与 Modal.module.css 的 overlayLeave / dialogLeave 一致 */
-const EXIT_MS = 200
+/** 退场动画时长，需与 Modal.module.css 的 overlayLeave / dialogLeave / sheetLeave 一致 */
+const EXIT_MS = 240
 
 /** 遮罩 + 居中卡片，Esc / 点遮罩关闭 */
 export const Modal = ({
@@ -20,6 +21,8 @@ export const Modal = ({
   closable = false,
   className,
   mainClassName,
+  /** 移动端改为从底部弹出的面板；桌面端仍居中显示 */
+  mobileSheet = false,
   onClose,
 }: {
   title: ReactNode
@@ -30,9 +33,12 @@ export const Modal = ({
   className?: string
   /** 内容区的 class */
   mainClassName?: string
+  mobileSheet?: boolean
   onClose: () => void
 }) => {
   const t = useTranslate()
+  const isMobile = useIsMobile()
+  const sheet = mobileSheet && isMobile
   const titleId = useId()
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
@@ -71,11 +77,16 @@ export const Modal = ({
 
   return createPortal(
     <div
-      className={clsx(styles.overlay, leaving && styles.overlayLeaving)}
+      className={clsx(styles.overlay, sheet && styles.overlaySheet, leaving && styles.overlayLeaving)}
       onMouseDown={(event) => event.target === event.currentTarget && requestClose()}
     >
       <div
-        className={clsx(styles.content, className, leaving && styles.contentLeaving)}
+        className={clsx(
+          styles.content,
+          className,
+          sheet && styles.sheet,
+          leaving && (sheet ? styles.sheetLeaving : styles.contentLeaving)
+        )}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

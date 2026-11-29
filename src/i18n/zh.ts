@@ -109,8 +109,6 @@ export const zh = {
   avatarMenuSettingsDialogAccentPinkOption: '粉色',
   avatarMenuSettingsDialogAccentRedOption: '红色',
   avatarMenuSettingsDialogAccentAmberOption: '黄色',
-  avatarMenuSettingsDialogGlassItemLabel: '毛玻璃效果',
-  avatarMenuSettingsDialogGlassDescription: '弹窗背景使用模糊透明材质；关闭后改为实色背景',
   apiKeyStart: '输入 API Key 开始使用',
   apiKeyEdit: '修改 API Key',
   apiKeyPlaceholder: '请输入 API Key',

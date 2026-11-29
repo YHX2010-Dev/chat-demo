@@ -7,7 +7,7 @@
   align-items: center;
   justify-content: center;
   background-color: rgba(0, 0, 0, var(--overlay-opacity));
-  backdrop-filter: blur(2px);
+  /* 只做压暗，不做背景模糊：整屏 backdrop-filter 开销大，弹窗本身已是实色 */
   animation: overlayEnter var(--ds-duration-base) var(--ds-ease-out) backwards;
 
   [data-ds-dark-theme] & {
@@ -60,11 +60,11 @@
 
 /* 退场：与入场对称，略快一些，收起不需要那么多时间 */
 .overlayLeaving {
-  animation: overlayLeave 0.2s var(--ds-ease-smooth) forwards;
+  animation: overlayLeave 0.24s var(--ds-ease-smooth) forwards;
 }
 
 .contentLeaving {
-  animation: dialogLeave 0.2s var(--ds-ease-smooth) forwards;
+  animation: dialogLeave 0.24s var(--ds-ease-smooth) forwards;
 }
 
 @keyframes overlayLeave {
@@ -89,11 +89,53 @@
   }
 }
 
+/*
+ * 底部面板（移动端）：从屏幕底边整体滑上来，关闭时滑回去。
+ *
+ * 不用缩放而用位移——面板贴住底边，缩放会露出底部的缝；
+ * 位移的起点是自身高度的 100%，无论内容多高都能完整移出屏幕。
+ */
+@keyframes sheetEnter {
+  from {
+    transform: translateY(100%);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes sheetLeave {
+  from {
+    transform: translateY(0);
+  }
+
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@media not all and (min-width: 768px) {
+  .overlaySheet {
+    align-items: flex-end;
+  }
+
+  .sheet {
+    animation: sheetEnter var(--ds-duration-panel) var(--ds-ease-sheet) backwards;
+  }
+
+  .sheetLeaving {
+    animation: sheetLeave 0.24s var(--ds-ease-sheet) forwards;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .overlay,
   .content,
   .overlayLeaving,
-  .contentLeaving {
+  .contentLeaving,
+  .sheet,
+  .sheetLeaving {
     animation: none;
   }
 }

@@ -16,8 +16,6 @@ type Settings = {
   locale: Locale
   themePreference: ThemePreference
   accentColor: AccentColor
-  /** 弹窗是否使用毛玻璃效果；关闭后改为实色背景 */
-  frostedGlass: boolean
   location: UserLocation | null
   ttsVoice: TtsVoice
   thinking: boolean
@@ -31,7 +29,6 @@ const KEYS = {
   location: 'chat-demo:location',
   themePreference: 'chat-demo:theme-preference',
   accentColor: 'chat-demo:accent-color',
-  frostedGlass: 'chat-demo:frosted-glass',
   ttsVoice: 'chat-demo:tts-voice',
   thinking: 'chat-demo:thinking',
   search: 'chat-demo:search',
@@ -123,8 +120,6 @@ export const useSettings = create<Settings>(() => ({
   location: initialLocation(),
   themePreference: initialThemePreference(),
   accentColor: initialAccentColor(),
-  // 未保存过时默认开启（保持弹窗原有的毛玻璃观感）
-  frostedGlass: read(KEYS.frostedGlass) !== 'false',
   ttsVoice: initialTtsVoice(),
   thinking: read(KEYS.thinking) === 'true',
   search: read(KEYS.search) === 'true',
@@ -150,11 +145,6 @@ export const setThemePreference = (themePreference: ThemePreference) => {
 export const setAccentColor = (accentColor: AccentColor) => {
   write(KEYS.accentColor, accentColor)
   useSettings.setState({ accentColor })
-}
-
-export const setFrostedGlass = (frostedGlass: boolean) => {
-  write(KEYS.frostedGlass, String(frostedGlass))
-  useSettings.setState({ frostedGlass })
 }
 
 export const setTtsVoice = (ttsVoice: TtsVoice) => {

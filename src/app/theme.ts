@@ -107,25 +107,11 @@ const syncAccent = (options?: { animate?: boolean }) => {
   }
 }
 
-/**
- * 把毛玻璃开关写到 body 的 data 属性上。
- * 关闭时由 CSS 回退成实色背景 + 去掉背景模糊，保证低性能设备上的可读性。
- */
-const syncGlass = () => {
-  const enabled = useSettings.getState().frostedGlass
-  if (enabled) {
-    document.body.removeAttribute('data-ds-glass')
-  } else {
-    document.body.setAttribute('data-ds-glass', 'off')
-  }
-}
-
 /** 首屏渲染前同步应用一次，之后随主题设置、强调色与系统深浅色变化更新 */
 export const setupTheme = () => {
   syncTheme()
   // 首屏应用强调色时不做过渡，直接落到目标配色
   syncAccent({ animate: false })
-  syncGlass()
   if (document.readyState !== 'complete') {
     window.addEventListener('load', syncPageBackground, { once: true })
   }
@@ -133,6 +119,5 @@ export const setupTheme = () => {
   useSettings.subscribe(() => {
     syncTheme()
     syncAccent()
-    syncGlass()
   })
 }
