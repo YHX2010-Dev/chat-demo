@@ -14,22 +14,54 @@
     0 0 1px rgba(0, 0, 0, 0.2),
     0 0 4px rgba(0, 0, 0, 0.02),
     0 12px 32px rgba(0, 0, 0, 0.08);
+  /* 弹出层入场：从锚点方向轻微放大 + 下移，短促利落 */
+  transform-origin: top center;
+  animation: menuEnter 0.14s var(--ds-ease-out) backwards;
+}
+
+@keyframes menuEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu {
+    animation: none;
+  }
 }
 
 .option {
   display: flex;
   align-items: center;
   gap: 8px;
+  width: 100%;
   padding: 8px 10px;
+  /* 菜单项是可聚焦的按钮：清掉浏览器默认的按钮样式 */
+  border: none;
   border-radius: 8px;
+  background-color: transparent;
   font-size: 14px;
   line-height: 24px;
+  text-align: left;
   color: var(--dsw-alias-label-primary);
   cursor: pointer;
   user-select: none;
 
   &:hover {
     background-color: var(--dsw-alias-interactive-bg-hover);
+  }
+
+  /* 键盘焦点用底色标出，与 hover 区分度足够且不引入额外描边 */
+  &:focus-visible {
+    background-color: var(--dsw-alias-interactive-bg-hover-accent);
+    outline: none;
   }
 }
 

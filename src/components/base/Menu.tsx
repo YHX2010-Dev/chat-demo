@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useAnchoredPosition, useDismiss } from './anchored.js'
 import styles from './Menu.module.css'
@@ -29,6 +29,42 @@ export const Menu = ({
   )
   useDismiss(open, [anchorRef, floatingRef], close)
 
+  const itemRefs = useRef<(HTMLButtonElement | null)[]>([])
+
+  /*
+   * 打开后把焦点交给第一项：
+   * 菜单项是可聚焦的按钮，键盘用户才能用 Tab / 方向键进入并选择，
+   * 否则 role="menuitem" 对键盘只是"看得见、够不着"。
+   */
+  useEffect(() => {
+    if (open) {
+      itemRefs.current[0]?.focus()
+    } else {
+      itemRefs.current = []
+    }
+  }, [open])
+
+  /** 上下方向键在菜单项之间循环移动焦点，Esc 由 useDismiss 处理 */
+  const onMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
+      return
+    }
+    const items = itemRefs.current.filter((item): item is HTMLButtonElement => item !== null)
+    if (items.length === 0) {
+      return
+    }
+    event.preventDefault()
+    // 从触发元素进入菜单时焦点还不在菜单项上，按下键直接落到首项/尾项
+    const current = items.indexOf(document.activeElement as HTMLButtonElement)
+    const next =
+      current === -1
+        ? event.key === 'ArrowDown'
+          ? 0
+          : items.length - 1
+        : (current + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length
+    items[next]?.focus()
+  }
+
   return (
     <>
       <span ref={anchorRef} className={styles.anchor}>
@@ -41,10 +77,15 @@ export const Menu = ({
               className={styles.menu}
               style={position ?? undefined}
               role="menu"
+              onKeyDown={onMenuKeyDown}
             >
-              {options.map((option) => (
-                <div
+              {options.map((option, index) => (
+                <button
                   key={option.key}
+                  ref={(node) => {
+                    itemRefs.current[index] = node
+                  }}
+                  type="button"
                   role="menuitem"
                   className={clsx(styles.option, option.danger && styles.danger)}
                   onClick={() => {
@@ -54,7 +95,7 @@ export const Menu = ({
                 >
                   <span className={styles.icon}>{option.icon}</span>
                   {option.label}
-                </div>
+                </button>
               ))}
             </div>,
             document.body

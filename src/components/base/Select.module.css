@@ -76,6 +76,27 @@
     0 0 1px 0 rgba(0, 0, 0, 0.2),
     0 0 4px 0 rgba(0, 0, 0, 0.02),
     0 12px 32px 0 rgba(0, 0, 0, 0.08);
+  /* 与菜单保持一致的入场：从锚点方向轻微放大 + 下移 */
+  transform-origin: top center;
+  animation: selectMenuEnter 0.14s var(--ds-ease-out) backwards;
+}
+
+@keyframes selectMenuEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu {
+    animation: none;
+  }
 }
 
 .option {
@@ -84,18 +105,28 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  width: 100%;
   min-height: 40px;
   padding: 4px 10px;
+  /* 选项是可聚焦的按钮：清掉浏览器默认按钮样式 */
+  border: none;
   border-radius: 10px;
+  background: transparent;
   font-size: 14px;
   line-height: 22px;
+  text-align: left;
   color: var(--dsw-alias-label-primary);
   white-space: normal;
   cursor: pointer;
   user-select: none;
-  transition: background-color var(--ds-transition-duration) var(--ds-ease-in-out);
+  transition: background-color var(--ds-transition-duration) var(--ds-ease-standard);
 
   &:hover {
     background: var(--dsw-alias-interactive-bg-hover);
+  }
+
+  &:focus-visible {
+    background: var(--dsw-alias-interactive-bg-hover-accent);
+    outline: none;
   }
 }

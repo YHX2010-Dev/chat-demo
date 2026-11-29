@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAnchoredPosition, useDismiss } from './anchored.js'
 import { IconCheckOutline16, IconChevronDownOutline14 } from './icons.js'
@@ -38,6 +38,41 @@ export const Select = <T extends string>({
   // Esc 只关菜单，不让外层弹窗一起关闭
   useDismiss(open, [anchorRef, floatingRef], () => setOpen(false), { captureEscape: true })
 
+  const itemRefs = useRef<(HTMLButtonElement | null)[]>([])
+
+  /** 打开后聚焦当前选中项（没有选中项时落到首项），便于键盘直接操作 */
+  useEffect(() => {
+    if (!open) {
+      itemRefs.current = []
+      return
+    }
+    const selectedIndex = options.findIndex((option) => option.value === value)
+    const target = itemRefs.current[selectedIndex >= 0 ? selectedIndex : 0]
+    target?.focus()
+    // 只在打开瞬间定位一次，选项或值变化时不必抢焦点
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
+
+  /** 上下方向键循环移动焦点；Enter/空格由按钮自身触发选择 */
+  const onMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
+      return
+    }
+    const items = itemRefs.current.filter((item): item is HTMLButtonElement => item !== null)
+    if (items.length === 0) {
+      return
+    }
+    event.preventDefault()
+    const current = items.indexOf(document.activeElement as HTMLButtonElement)
+    const next =
+      current === -1
+        ? event.key === 'ArrowDown'
+          ? 0
+          : items.length - 1
+        : (current + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length
+    items[next]?.focus()
+  }
+
   return (
     <>
       <button
@@ -67,10 +102,15 @@ export const Select = <T extends string>({
               style={position ?? undefined}
               role="listbox"
               aria-label={ariaLabel}
+              onKeyDown={onMenuKeyDown}
             >
-              {options.map((option) => (
-                <div
+              {options.map((option, index) => (
+                <button
                   key={option.value}
+                  ref={(node) => {
+                    itemRefs.current[index] = node
+                  }}
+                  type="button"
                   role="option"
                   lang={option.lang}
                   aria-selected={option.value === value}
@@ -82,7 +122,7 @@ export const Select = <T extends string>({
                 >
                   <span>{option.label}</span>
                   {option.value === value ? <IconCheckOutline16 /> : null}
-                </div>
+                </button>
               ))}
             </div>,
             document.body
