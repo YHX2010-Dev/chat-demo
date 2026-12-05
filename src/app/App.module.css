@@ -41,9 +41,9 @@
   background-color: var(--dsw-alias-bg-base);
   transform-origin: center center;
   transition:
-    transform var(--ds-duration-panel) var(--ds-ease-sheet),
-    border-radius var(--ds-duration-panel) var(--ds-ease-sheet),
-    box-shadow var(--ds-duration-panel) var(--ds-ease-sheet);
+    transform var(--ds-duration-sheet) var(--ds-ease-sheet),
+    border-radius var(--ds-duration-sheet) var(--ds-ease-sheet),
+    box-shadow var(--ds-duration-sheet) var(--ds-ease-sheet);
 }
 
 /*
@@ -56,7 +56,8 @@
   background-color: rgb(0 0 0 / 0.55);
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--ds-duration-panel) var(--ds-ease-out);
+  /* 与底部面板同长短，暗底和面板一起完成 */
+  transition: opacity var(--ds-duration-sheet) var(--ds-ease-out);
 }
 
 .main {
@@ -81,7 +82,7 @@
   background-color: rgb(0 0 0 / 0.45);
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--ds-duration-panel) var(--ds-ease-out);
+  transition: opacity var(--ds-duration-drawer) var(--ds-ease-out);
 }
 
 :global(body[data-ds-occluded='sider']) .scrim {

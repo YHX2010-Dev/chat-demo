@@ -252,7 +252,7 @@
    * 用过渡而不是 keyframes：中途反向时从当前位置滑回去，不会跳回起点。
    */
   transform: translateX(-100%);
-  transition: transform var(--ds-duration-panel) var(--ds-ease-sheet);
+  transition: transform var(--ds-duration-drawer) var(--ds-ease-sheet);
 }
 
 .drawerOpen {
@@ -264,7 +264,7 @@
   inset: 0;
   z-index: 799;
   opacity: 0;
-  transition: opacity var(--ds-duration-panel) var(--ds-ease-out);
+  transition: opacity var(--ds-duration-drawer) var(--ds-ease-out);
 }
 
 .drawerMaskOpen {

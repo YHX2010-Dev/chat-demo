@@ -11,9 +11,10 @@ import styles from './Modal.module.css'
 /** 当前打开的弹窗，后打开的在末尾；叠放时 Esc 只关闭最上层 */
 const openModals: object[] = []
 
-/** 退场时长，需与 Modal.module.css 的 overlayLeave / dialogLeave / sheetLeave 一致 */
+/** 桌面弹窗退场时长，需与 overlayLeave / dialogLeave 一致（--ds-duration-panel） */
 const EXIT_MS = 300
-const SHEET_EXIT_MS = 300
+/** 移动端底部面板退场时长，需与 --ds-duration-sheet 一致 */
+const SHEET_EXIT_MS = 550
 
 /** 遮罩 + 居中卡片，Esc / 点遮罩关闭 */
 export const Modal = ({

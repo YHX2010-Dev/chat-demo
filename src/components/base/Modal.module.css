@@ -124,8 +124,8 @@
    */
   .overlay .sheet {
     transition:
-      transform var(--ds-duration-panel) var(--ds-ease-sheet),
-      background-color var(--ds-duration-panel) var(--ds-ease-smooth) !important;
+      transform var(--ds-duration-sheet) var(--ds-ease-sheet),
+      background-color var(--ds-duration-sheet) var(--ds-ease-smooth) !important;
   }
 }
 

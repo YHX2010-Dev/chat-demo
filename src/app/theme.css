@@ -31,9 +31,10 @@ body {
   /*
    * 面板类位移（抽屉、底部面板、被遮挡内容的后退）。
    *
-   * 不能用强前倾的曲线：cubic-bezier(0.32, 0.72, 0, 1) 在 24% 的时间就走完
-   * 77% 的距离，剩下 76% 的时间只挪最后 23%，看起来是"冲上来再慢慢蹭"，
-   * 大尺寸面板尤其明显。这条曲线接近 easeOutQuad，前后速度变化平缓得多。
+   * Apple HIG：元素出现用减速曲线（decelerate），位移在开头快、结尾慢。
+   * 但不能用强前倾的 cubic-bezier(0.32, 0.72, 0, 1)——它在 24% 的时间就走完
+   * 77% 的距离，面板越大越像"冲上来再慢慢蹭"。这条接近 easeOutQuad，
+   * 前 50% 距离用掉约 43% 的时间，速度变化平缓得多。
    */
   --ds-ease-sheet: cubic-bezier(0.25, 0.46, 0.45, 0.94);
   --ds-ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
@@ -44,7 +45,12 @@ body {
 
   --ds-duration-fast: 0.12s;
   --ds-duration-base: 0.24s;
+  /* 桌面居中弹窗 */
   --ds-duration-panel: 0.3s;
+  /* 移动端抽屉 */
+  --ds-duration-drawer: 0.35s;
+  /* 移动端底部面板：面积大、移动距离长，按 iOS 实测取 550ms */
+  --ds-duration-sheet: 0.55s;
   --ds-duration-layout: 0.42s;
 
   --ds-font-family-code:
