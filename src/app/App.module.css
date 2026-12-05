@@ -40,10 +40,12 @@
   overflow: hidden;
   background-color: var(--dsw-alias-bg-base);
   transform-origin: center center;
-  transition:
-    transform var(--ds-duration-sheet) var(--ds-ease-sheet),
-    border-radius var(--ds-duration-sheet) var(--ds-ease-sheet),
-    box-shadow var(--ds-duration-sheet) var(--ds-ease-sheet);
+  /*
+   * 只过渡 transform：它是合成属性，整段动画在合成线程上跑。
+   * border-radius 与 box-shadow 每帧都要重绘整个全屏元素，
+   * 一起过渡会让缩放明显掉帧；它们改为在动画起止瞬间直接切换。
+   */
+  transition: transform var(--ds-duration-sheet) var(--ds-ease-sheet);
 }
 
 /*
@@ -107,6 +109,8 @@
     border-radius: 18px;
     transform: scale(0.94);
     box-shadow: 0 18px 48px rgb(0 0 0 / 0.32);
+    /* 提前提升为合成层，缩放全程不触碰主线程 */
+    will-change: transform;
   }
 
   /*

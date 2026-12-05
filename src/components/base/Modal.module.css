@@ -6,12 +6,25 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: rgba(0, 0, 0, var(--overlay-opacity));
-  /* 只做压暗，不做背景模糊：整屏 backdrop-filter 开销大，弹窗本身已是实色 */
-  animation: overlayEnter var(--ds-duration-base) var(--ds-ease-out) backwards;
 
   [data-ds-dark-theme] & {
     --overlay-opacity: 0.6;
+  }
+
+  /*
+   * 压暗放在伪元素上，而不是遮罩本身的 opacity。
+   *
+   * 弹窗是遮罩的子元素：给遮罩做 opacity 动画时，里面的面板会跟着一起变透明，
+   * 关闭时就变成"半透明飘走"而不是干净地滑下去。
+   * 伪元素是独立的一层，只淡它自己。
+   * 只做压暗不做背景模糊：整屏 backdrop-filter 开销大，弹窗本身已是实色。
+   */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-color: rgba(0, 0, 0, var(--overlay-opacity));
+    animation: overlayEnter var(--ds-duration-base) var(--ds-ease-out) backwards;
   }
 }
 
@@ -26,6 +39,8 @@
 }
 
 .content {
+  /* 定位后才会画在遮罩伪元素之上 */
+  position: relative;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
@@ -62,7 +77,8 @@
  * 退场：与入场对称，同一时长。
  * 退场若比入场快，关闭会显得"啪一下就没了"，和进来的重量不成比例。
  */
-.overlayLeaving {
+/* 退场同样只淡遮罩伪元素，弹窗本身由各自的动画/过渡负责 */
+.overlayLeaving::before {
   animation: overlayLeave var(--ds-duration-panel) var(--ds-ease-smooth) forwards;
 }
 
@@ -130,9 +146,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .overlay,
+  .overlay::before,
   .content,
-  .overlayLeaving,
+  .overlayLeaving::before,
   .contentLeaving {
     animation: none;
   }
