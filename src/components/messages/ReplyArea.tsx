@@ -3,6 +3,7 @@ import clsx from 'clsx'
 import { memo, useEffect, useState, type ReactNode } from 'react'
 import {
   IconBrowseOutline16,
+  IconCheckOutline16,
   IconBrowseWarningOutline16,
   IconChevronDownOutline14,
   IconChevronRightOutline14,
@@ -16,9 +17,11 @@ import {
 } from '../base/icons.js'
 import type { AssistantMessage } from '../../services/chat/types.js'
 import {
+  getAreaPhase,
   getAreaTitle,
   isDeepSearchKind,
   isImageSearchKind,
+  type AreaPhase,
   type FindStep,
   type OpenStep,
   type PageItem,
@@ -73,14 +76,15 @@ export const ReplyArea = memo(function ReplyArea({
   }
   // 未记录请求开关时，按是否有思考内容显示标题。
   const thinking = message.thinking ?? view.steps.some((step) => step.type === 'thinking')
+  const phase = getAreaPhase(view, streaming, hasResponse)
   const title = thinking ? getAreaTitle(view, streaming, Date.now(), hasResponse) : null
-  const stopped = !streaming && !hasResponse
+  const stopped = phase === 'stopped'
   return (
     <div className={styles.area}>
       {title ? (
         <div className={styles.title} onClick={() => setOpen((value) => !value)}>
           <span className={clsx(styles.titleIcon, stopped && styles.stoppedIcon)}>
-            <IconThinkOutline16 />
+            <AreaIcon phase={phase} />
           </span>
           <span className={clsx(styles.titleText, titleActive && styles.shimmer)}>{title}</span>
           {open ? <IconChevronDownOutline14 /> : <IconChevronRightOutline14 />}
@@ -103,6 +107,26 @@ export const ReplyArea = memo(function ReplyArea({
     </div>
   )
 })
+
+/**
+ * 折叠区图标：跟着当前阶段换，而不是一直显示同一个。
+ * 「思考」用思维图标，「搜索」用放大镜，「浏览网页」用浏览器，「阅读链接」用链接，
+ * 结束后换成对勾——一眼能看出这轮到底做了什么。
+ */
+const AreaIcon = ({ phase }: { phase: AreaPhase }) => {
+  switch (phase) {
+    case 'search':
+      return <IconSearchOutline16 />
+    case 'browse':
+      return <IconBrowseOutline16 />
+    case 'read':
+      return <IconLinkOutline16 />
+    case 'done':
+      return <IconCheckOutline16 />
+    default:
+      return <IconThinkOutline16 />
+  }
+}
 
 const stepKey = (step: Step, index: number) =>
   step.type === 'thinking' || step.type === 'text' || step.type === 'search'

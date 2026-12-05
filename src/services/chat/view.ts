@@ -374,6 +374,40 @@ export const getTotalThinkingSeconds = (steps: Step[], now: number) => {
   return Math.max(1, Math.round(total / 1000))
 }
 
+/**
+ * 折叠区当前所处的阶段。
+ *
+ * 标题文案与图标都由它派生，避免两处各写一套判断而后走偏。
+ */
+export type AreaPhase = 'done' | 'stopped' | 'search' | 'browse' | 'read' | 'thinking'
+
+export const getAreaPhase = (
+  view: ReplyView,
+  streaming: boolean,
+  hasResponse = view.answer !== null
+): AreaPhase => {
+  if (hasResponse) {
+    return 'done'
+  }
+  if (!streaming) {
+    return 'stopped'
+  }
+  const last = view.steps.at(-1)
+  if (last?.type === 'search' && last.status === 'wip') {
+    return 'search'
+  }
+  if (
+    (last?.type === 'open' && last.pages.some((page) => page.status === 'wip')) ||
+    (last?.type === 'find' && last.patterns.some((item) => item.status === 'wip'))
+  ) {
+    return 'browse'
+  }
+  if (last?.type === 'read_link' && last.links.some((link) => link.status === 'wip')) {
+    return 'read'
+  }
+  return 'thinking'
+}
+
 /** 折叠区标题 */
 export const getAreaTitle = (
   view: ReplyView,
@@ -381,28 +415,30 @@ export const getAreaTitle = (
   now: number,
   hasResponse = view.answer !== null
 ) => {
-  if (hasResponse) {
-    const count = getTotalThinkingSeconds(view.steps, now)
-    if (count === null) {
-      return translate('thinkingSwitch')
+  const phase = getAreaPhase(view, streaming, hasResponse)
+  switch (phase) {
+    case 'done': {
+      const count = getTotalThinkingSeconds(view.steps, now)
+      if (count === null) {
+        return translate('thinkingSwitch')
+      }
+      return translate(count === 1 ? 'messageThinkDuration' : 'messageThinkDurationPlural', { count })
     }
-    return translate(count === 1 ? 'messageThinkDuration' : 'messageThinkDurationPlural', { count })
+    case 'stopped':
+      return translate('messageThinkStopped')
+    case 'search': {
+      // 阶段判定已保证最后一步是搜索，这里再收窄一次类型
+      const last = view.steps.at(-1)
+      if (last?.type === 'search') {
+        return translate(isImageSearchKind(last.kind) ? 'imageSearching' : 'deepSearchSearching')
+      }
+      return translate('deepSearchSearching')
+    }
+    case 'browse':
+      return translate('groupTitleToolOpen')
+    case 'read':
+      return translate('readingLink')
+    default:
+      return translate('messageThinking')
   }
-  if (!streaming) {
-    return translate('messageThinkStopped')
-  }
-  const last = view.steps.at(-1)
-  if (last?.type === 'search' && last.status === 'wip') {
-    return translate(isImageSearchKind(last.kind) ? 'imageSearching' : 'deepSearchSearching')
-  }
-  if (
-    (last?.type === 'open' && last.pages.some((page) => page.status === 'wip')) ||
-    (last?.type === 'find' && last.patterns.some((item) => item.status === 'wip'))
-  ) {
-    return translate('groupTitleToolOpen')
-  }
-  if (last?.type === 'read_link' && last.links.some((link) => link.status === 'wip')) {
-    return translate('readingLink')
-  }
-  return translate('messageThinking')
 }
