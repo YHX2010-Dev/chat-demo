@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslate } from '../../i18n/index.js'
 import { IconPanelLeftOutline16, IconSettingsOutline16, NewChatIcon } from '../base/icons.js'
 import { setSiderCollapsed } from '../../services/settings.js'
@@ -147,29 +147,45 @@ export const MobileSider = () => {
   /*
    * 抽屉用过渡实现进出：中途反向时能从当前位置滑回去。
    *
-   * 注意 closing 也必须参与判断：关闭时 open 还要保持 360ms 才卸载，
-   * 只看 open 的话这 360ms 里抽屉会停在原地不动，然后突然消失。
+   * 注意 closing 也必须参与判断：关闭时 open 还要等过渡结束才卸载，
+   * 只看 open 的话这段时间里抽屉会停在原地不动，然后突然消失。
+   *
+   * 展开时先强制读一次布局把「收起」状态落定，再同帧翻成展开——
+   * 不用 rAF 排队，省掉一帧启动延迟。
    */
   const [entered, setEntered] = useState(false)
+  const drawerRef = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     if (!open || closing) {
       setEntered(false)
       return
     }
-    const frame = window.requestAnimationFrame(() => setEntered(true))
-    return () => window.cancelAnimationFrame(frame)
+    void drawerRef.current?.getBoundingClientRect()
+    setEntered(true)
   }, [open, closing])
 
-  if (!open) {
-    return null
-  }
+  /*
+   * 抽屉常驻挂载，关闭时滑到屏幕外。
+   *
+   * 之前是关闭时直接卸载，每次打开都要现场渲染整棵侧栏（会话列表等），
+   * 点击到动画起步的开销在 60~90ms 之间抖动，动画总时长也就跟着飘。
+   * 常驻之后打开只是一个类名切换，起步稳定在一帧左右。
+   * 关闭态用 inert + aria-hidden 屏蔽交互与朗读。
+   */
   return (
     <>
+      {open ? (
+        <div
+          className={clsx(styles.drawerMask, entered && styles.drawerMaskOpen)}
+          onClick={closeMobileSider}
+        />
+      ) : null}
       <div
-        className={clsx(styles.drawerMask, entered && styles.drawerMaskOpen)}
-        onClick={closeMobileSider}
-      />
-      <div className={clsx(styles.drawer, entered && styles.drawerOpen)}>
+        ref={drawerRef}
+        className={clsx(styles.drawer, entered && styles.drawerOpen)}
+        {...{ inert: open ? undefined : '' }}
+        aria-hidden={open ? undefined : true}
+      >
         <Sider mobile />
       </div>
     </>

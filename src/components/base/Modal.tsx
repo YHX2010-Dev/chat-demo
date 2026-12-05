@@ -14,7 +14,7 @@ const openModals: object[] = []
 /** 桌面弹窗退场时长，需与 overlayLeave / dialogLeave 一致（--ds-duration-panel） */
 const EXIT_MS = 300
 /** 移动端底部面板退场时长，需与 --ds-duration-sheet 一致 */
-const SHEET_EXIT_MS = 550
+const SHEET_EXIT_MS = 510
 
 /** 遮罩 + 居中卡片，Esc / 点遮罩关闭 */
 export const Modal = ({
@@ -51,10 +51,9 @@ export const Modal = ({
    * 过渡是可重定向的——滑到一半反向时从当前位置继续，而不是跳回起点重来；
    * keyframes 会从头播，看起来就是硬切。
    *
-   * 过渡需要有「起点」才会插值。首屏自动弹出时应用与面板在同一帧挂载，
-   * 光靠 rAF 排队，浏览器可能还没把「收起」状态算进样式系统就翻到了展开，
-   * 结果面板直接出现在终点、没有任何动画。这里先强制读一次布局，
-   * 把初始样式落定，再翻状态。
+   * 过渡需要有「起点」才会插值。这里先强制读一次布局，把「收起」状态
+   * 落定到样式系统，再同帧翻成展开——不用 rAF 排队，
+   * 省掉一帧的启动延迟，实际时长才能贴近设计值。
    */
   const [entered, setEntered] = useState(false)
   const sheetRef = useRef<HTMLDivElement>(null)
@@ -63,8 +62,7 @@ export const Modal = ({
       return
     }
     void sheetRef.current?.getBoundingClientRect()
-    const frame = window.requestAnimationFrame(() => setEntered(true))
-    return () => window.cancelAnimationFrame(frame)
+    setEntered(true)
   }, [sheet])
 
   /*

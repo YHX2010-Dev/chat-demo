@@ -47,10 +47,10 @@ body {
   --ds-duration-base: 0.24s;
   /* 桌面居中弹窗 */
   --ds-duration-panel: 0.3s;
-  /* 移动端抽屉 */
-  --ds-duration-drawer: 0.35s;
-  /* 移动端底部面板：面积大、移动距离长，按 iOS 实测取 550ms */
-  --ds-duration-sheet: 0.55s;
+  /* 移动端抽屉：含点击到过渡起步的约 40ms 开销，名义 350ms */
+  --ds-duration-drawer: 0.33s;
+  /* 移动端底部面板：面积大、距离长，按 iOS 实测 550ms，已扣除启动开销 */
+  --ds-duration-sheet: 0.51s;
   --ds-duration-layout: 0.42s;
 
   --ds-font-family-code:
