@@ -47,10 +47,14 @@ body {
   --ds-duration-base: 0.24s;
   /* 桌面居中弹窗 */
   --ds-duration-panel: 0.3s;
-  /* 移动端抽屉：含点击到过渡起步的约 40ms 开销，名义 350ms */
+  /* 移动端抽屉：含点击到过渡起步的开销，实测总长约 350ms */
   --ds-duration-drawer: 0.33s;
-  /* 移动端底部面板：面积大、距离长，按 iOS 实测 550ms，已扣除启动开销 */
-  --ds-duration-sheet: 0.51s;
+  /*
+   * 移动端底部面板。
+   * 与抽屉用同一档时长与曲线，两处手感才一致——面板的行程更长，
+   * 用更长的时长会让收尾拖沓，与抽屉那种利落的落地感对不上。
+   */
+  --ds-duration-sheet: 0.33s;
   --ds-duration-layout: 0.42s;
 
   --ds-font-family-code:

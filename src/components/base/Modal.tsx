@@ -13,8 +13,8 @@ const openModals: object[] = []
 
 /** 桌面弹窗退场时长，需与 overlayLeave / dialogLeave 一致（--ds-duration-panel） */
 const EXIT_MS = 300
-/** 移动端底部面板退场时长，需与 --ds-duration-sheet 一致 */
-const SHEET_EXIT_MS = 510
+/** 移动端底部面板退场时长，需与 --ds-duration-sheet 一致（与抽屉同档） */
+const SHEET_EXIT_MS = 330
 
 /** 遮罩 + 居中卡片，Esc / 点遮罩关闭 */
 export const Modal = ({
