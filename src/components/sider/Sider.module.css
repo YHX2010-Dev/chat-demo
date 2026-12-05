@@ -238,6 +238,20 @@
   bottom: 0;
   left: 0;
   z-index: 800;
+  /*
+   * 铺满左侧、顶到屏幕边缘（不缩进）：
+   * 主界面缩小后退时，抽屉要像一整块贴着左边，中间不留底色缝。
+   * 宽度显式指定，不让内容撑开——否则每次打开宽度都不一样，
+   * 右侧露出的那条也就忽宽忽窄。
+   */
+  width: min(84vw, 340px);
+  max-width: min(84vw, 340px);
+  /*
+   * 背景与右边框挂在抽屉上：抽屉铺满左侧、顶到屏幕边缘，
+   * 内层 .mobile 有自己的宽度，不能靠它来画侧栏底色，
+   * 否则抽屉左边缘会露出底下一层，看着没贴边。
+   */
+  background-color: var(--dsw-specific-sidebar-fill);
   /* 抽屉浮在后退的聊天区之上，用投影把两层分开 */
   box-shadow: 8px 0 32px rgb(0 0 0 / 0.24);
 
@@ -279,8 +293,11 @@
 }
 
 .mobile {
-  width: 300px;
-  max-width: calc(100vw - 48px);
+  /* 抽屉已定宽，内层撑满即可：再写死宽度会在抽屉右侧留下一条缝 */
+  width: 100%;
+  max-width: none;
+  background-color: transparent;
+  border-right: none;
 
   .listWrap {
     margin-top: 16px;

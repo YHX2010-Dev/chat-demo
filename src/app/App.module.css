@@ -121,30 +121,34 @@
    */
 
   /*
-   * 抽屉打开：主界面「缩小并右移」，退到后面去。
+   * 抽屉打开：主界面缩小后退，只露出右侧窄窄一条。
    *
-   * 与 DeepSeek iOS 一致——不是整块平移，而是像一张卡片被推回去：
-   * 略微缩小 + 右移 + 圆角，让人一眼看出抽屉在前、聊天区在后。
-   * 缩小后右侧会露出圆角与投影，所以不能只是 translate。
-   */
-  /*
-   * 抽屉打开：主界面缩小并右移，成为抽屉右侧的一张卡片。
+   * 与 DeepSeek iOS 一致：抽屉盖住左侧绝大部分，聊天界面缩成一张
+   * 接近满高的卡片退到后面，右侧留一条边——能看出后面还有内容，
+   * 但已经不可操作。
    *
-   * 与 DeepSeek iOS 一致：不是一个满屏界面平移，而是整体缩小、
-   * 露出圆角与底色，像被推到后面。
+   * 不能只缩不位移：纯缩放到 0.16 会让卡片变成中间一根窄条，
+   * 高度也跟着没了。正确做法是缩到 0.85 再整体右移，
+   * 让卡片右缘贴住屏幕右沿，被抽屉盖住左侧。
    *
-   * 位移 39 + 卡片宽 351 = 右侧贴边，左侧由抽屉盖住；
-   * transform-origin 居中，上下各留出等量留白，卡片感更完整。
+   * transform 从右往左生效：先 scale、再 translate，位移不受缩放影响。
+   * 以左缘为原点缩放，左缘不动，因此：
+   *   卡片宽 390 × 0.85 = 331.5，右移 58.5 后右缘正好落在 390；
+   *   左缘落在 58.5，被抽屉（328 宽）盖住，露出 328~390 这 62px。
    */
   :global(body[data-ds-occluded='sider']) .frame {
-    overflow: hidden;
+    overflow: visible;
     border-radius: 22px;
-    transform: translateX(39px) scale(0.9);
-    transform-origin: center center;
-    /* 左侧交界用投影分出层次，方向与抽屉自身的相反 */
-    box-shadow: -8px 0 32px rgb(0 0 0 / 0.24);
+    transform: translateX(58.5px) scale(0.85);
+    transform-origin: left center;
+    box-shadow: -8px 0 32px rgb(0 0 0 / 0.32);
     will-change: transform;
   }
+
+  /*
+   * 主界面缩小后，未覆盖到的区域由 backdrop 填底色；
+   * 抽屉自身贴着屏幕左边缘，不受上面的位移影响（它是独立子层）。
+   */
 
   /* 深色下投影几乎看不见，改用左缘亮边标出交界 */
   :global(body[data-ds-dark-theme][data-ds-occluded='sider']) .frame {

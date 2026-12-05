@@ -115,6 +115,11 @@ export const App = () => {
        * 这层必须放在 frame 之外，否则会跟着一起缩小。
        */}
       <div className={styles.backdrop} aria-hidden />
+      {/*
+       * 移动端抽屉放在 frame 之外：主界面打开抽屉时会缩小后退，
+       * 抽屉若在 frame 内会跟着一起缩放位移，就贴不住屏幕左边缘了。
+       */}
+      {isMobile ? <MobileSider /> : null}
       <div ref={frameRef} className={styles.frame}>
         {/*
          * 弹层打开时压暗背景的底层。
@@ -123,9 +128,7 @@ export const App = () => {
          */}
         <div className={styles.scrim} aria-hidden />
         {/* 侧栏保持挂载，用类名驱动宽度动画；直接卸载会瞬间消失，没有过渡过程 */}
-        {isMobile ? (
-          <MobileSider />
-        ) : (
+        {isMobile ? null : (
           <div
             className={clsx(styles.siderSlot, siderCollapsed && styles.siderSlotCollapsed)}
             // 收起后不可聚焦、不可点击，避免键盘 Tab 进入被裁切的侧栏
