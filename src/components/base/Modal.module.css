@@ -58,13 +58,16 @@
   }
 }
 
-/* 退场：与入场对称，略快一些，收起不需要那么多时间 */
+/*
+ * 退场：与入场对称，同一时长。
+ * 退场若比入场快，关闭会显得"啪一下就没了"，和进来的重量不成比例。
+ */
 .overlayLeaving {
-  animation: overlayLeave 0.24s var(--ds-ease-smooth) forwards;
+  animation: overlayLeave var(--ds-duration-panel) var(--ds-ease-smooth) forwards;
 }
 
 .contentLeaving {
-  animation: dialogLeave 0.24s var(--ds-ease-smooth) forwards;
+  animation: dialogLeave var(--ds-duration-panel) var(--ds-ease-smooth) forwards;
 }
 
 @keyframes overlayLeave {
@@ -105,11 +108,24 @@
     /* 覆盖桌面端的 dialogEnter，避免两套动画同时改 transform */
     animation: none;
     transform: translateY(100%);
-    transition: transform var(--ds-duration-panel) var(--ds-ease-sheet);
   }
 
   .sheetEntered {
     transform: translateY(0);
+  }
+
+  /*
+   * 只给 transition 提特异性，不动 transform：
+   * 主题切换期间 global.css 的 `body.change-theme *` 会用 !important
+   * 把 transition-property 换成一组颜色属性，位移过渡会被整体吃掉。
+   * 首屏自动弹出设置时正好处在这个窗口内，面板会"啪"地直接出现。
+   * 两条都是 important 时比的是特异性，单个 .sheet（0,1,0）压不过
+   * body.change-theme *（0,1,1），所以这里多加一层 .overlay。
+   */
+  .overlay .sheet {
+    transition:
+      transform var(--ds-duration-panel) var(--ds-ease-sheet),
+      background-color var(--ds-duration-panel) var(--ds-ease-smooth) !important;
   }
 }
 
