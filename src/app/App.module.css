@@ -121,12 +121,26 @@
    */
 
   /*
-   * 抽屉打开：主界面整体右移，让出左侧抽屉的位置。
-   * 点右侧露出的区域即可关闭（判定见 App.tsx）。
+   * 抽屉打开：主界面「缩小并右移」，退到后面去。
+   *
+   * 与 DeepSeek iOS 一致——不是整块平移，而是像一张卡片被推回去：
+   * 略微缩小 + 右移 + 圆角，让人一眼看出抽屉在前、聊天区在后。
+   * 缩小后右侧会露出圆角与投影，所以不能只是 translate。
+   */
+  /*
+   * 抽屉打开：主界面缩小并右移，成为抽屉右侧的一张卡片。
+   *
+   * 与 DeepSeek iOS 一致：不是一个满屏界面平移，而是整体缩小、
+   * 露出圆角与底色，像被推到后面。
+   *
+   * 位移 39 + 卡片宽 351 = 右侧贴边，左侧由抽屉盖住；
+   * transform-origin 居中，上下各留出等量留白，卡片感更完整。
    */
   :global(body[data-ds-occluded='sider']) .frame {
     overflow: hidden;
-    transform: translateX(var(--ds-mobile-sider-width));
+    border-radius: 22px;
+    transform: translateX(39px) scale(0.9);
+    transform-origin: center center;
     /* 左侧交界用投影分出层次，方向与抽屉自身的相反 */
     box-shadow: -8px 0 32px rgb(0 0 0 / 0.24);
     will-change: transform;
