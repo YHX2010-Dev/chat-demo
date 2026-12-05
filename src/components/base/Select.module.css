@@ -28,7 +28,7 @@
 
   &:focus-visible {
     /* 聚焦用带色光晕替代实心内描边，观感更柔和 */
-    box-shadow: var(--dsw-accent-glow-strong);
+    box-shadow: var(--dsw-shadow-control-strong);
   }
 
   &:disabled {

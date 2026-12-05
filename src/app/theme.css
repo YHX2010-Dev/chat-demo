@@ -28,7 +28,14 @@ body {
    */
   --ds-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ds-ease-standard: cubic-bezier(0.25, 0.1, 0.25, 1);
-  --ds-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  /*
+   * 面板类位移（抽屉、底部面板、被遮挡内容的后退）。
+   *
+   * 不能用强前倾的曲线：cubic-bezier(0.32, 0.72, 0, 1) 在 24% 的时间就走完
+   * 77% 的距离，剩下 76% 的时间只挪最后 23%，看起来是"冲上来再慢慢蹭"，
+   * 大尺寸面板尤其明显。这条曲线接近 easeOutQuad，前后速度变化平缓得多。
+   */
+  --ds-ease-sheet: cubic-bezier(0.25, 0.46, 0.45, 0.94);
   --ds-ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
 
   /* 兼容既有引用：颜色与微交互统一走 standard */
@@ -182,8 +189,8 @@ body {
    * 这里用正向 blur 让光晕向外弥散：近处几 px 保持清晰可辨，
    * 远处淡出，整体没有硬边。
    */
-  --dsw-accent-glow: 0 1px 3px 0 rgb(0 0 0 / 0.12), 0 4px 10px -4px rgb(0 0 0 / 0.28);
-  --dsw-accent-glow-strong: 0 1px 4px 0 rgb(0 0 0 / 0.16), 0 6px 14px -5px rgb(0 0 0 / 0.38);
+  --dsw-shadow-control: 0 1px 3px 0 rgb(0 0 0 / 0.12), 0 4px 10px -4px rgb(0 0 0 / 0.28);
+  --dsw-shadow-control-strong: 0 1px 4px 0 rgb(0 0 0 / 0.16), 0 6px 14px -5px rgb(0 0 0 / 0.38);
 
   /*
    * 层次阴影（不依赖强调色）。
@@ -218,11 +225,12 @@ body[data-ds-dark-theme] {
   --dsw-accent-text: var(--dsw-static-neutral-bluish-50);
   --dsw-accent-on-fill: var(--dsw-static-neutral-bluish-300);
   /*
-   * 深色底上的黑白选中：白色光晕在深底上会糊成一圈毛边，改用
-   * 「较重黑投影塑形 + 顶边 1px 微高光」，两者配合才有立体感。
+   * 深色底上的控件投影：黑投影落在深底上几乎不可见，
+   * 改用「较重黑投影塑形 + 顶边 1px 微高光」才有立体感。
+   * 与强调色无关——颜色由填充色和文字色体现。
    */
-  --dsw-accent-glow: 0 1px 3px 0 rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.06), 0 4px 12px -4px rgb(0 0 0 / 0.5);
-  --dsw-accent-glow-strong: 0 1px 4px 0 rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.1), 0 6px 16px -5px rgb(0 0 0 / 0.6);
+  --dsw-shadow-control: 0 1px 3px 0 rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.06), 0 4px 12px -4px rgb(0 0 0 / 0.5);
+  --dsw-shadow-control-strong: 0 1px 4px 0 rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.1), 0 6px 16px -5px rgb(0 0 0 / 0.6);
 
   /* 深色界面的层次阴影：黑投影加深，另加顶边微高光，避免糊成一片 */
   --dsw-shadow-subtle: 0 1px 3px 0 rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.04);
@@ -241,8 +249,6 @@ body[data-ds-accent='blue'] {
   --dsw-accent-900: rgb(33, 42, 65);
   --dsw-accent-on-fill: rgb(103, 158, 254);
   --dsw-accent-text: rgb(43, 82, 217);
-  --dsw-accent-glow: 0 1px 3px 0 rgb(43 82 217 / 0.2), 0 4px 10px -4px rgb(43 82 217 / 0.38);
-  --dsw-accent-glow-strong: 0 1px 4px 0 rgb(43 82 217 / 0.26), 0 6px 14px -5px rgb(43 82 217 / 0.5);
 }
 
 body[data-ds-accent='violet'] {
@@ -257,8 +263,6 @@ body[data-ds-accent='violet'] {
   --dsw-accent-900: rgb(45, 34, 80);
   --dsw-accent-on-fill: rgb(167, 139, 250);
   --dsw-accent-text: rgb(109, 40, 217);
-  --dsw-accent-glow: 0 1px 3px 0 rgb(109 40 217 / 0.2), 0 4px 10px -4px rgb(109 40 217 / 0.38);
-  --dsw-accent-glow-strong: 0 1px 4px 0 rgb(109 40 217 / 0.26), 0 6px 14px -5px rgb(109 40 217 / 0.5);
 }
 
 body[data-ds-accent='green'] {
@@ -273,8 +277,6 @@ body[data-ds-accent='green'] {
   --dsw-accent-900: rgb(21, 45, 32);
   --dsw-accent-on-fill: rgb(78, 205, 126);
   --dsw-accent-text: rgb(21, 128, 61);
-  --dsw-accent-glow: 0 1px 3px 0 rgb(21 128 61 / 0.2), 0 4px 10px -4px rgb(21 128 61 / 0.38);
-  --dsw-accent-glow-strong: 0 1px 4px 0 rgb(21 128 61 / 0.26), 0 6px 14px -5px rgb(21 128 61 / 0.5);
 }
 
 body[data-ds-accent='orange'] {
@@ -289,8 +291,6 @@ body[data-ds-accent='orange'] {
   --dsw-accent-900: rgb(52, 32, 20);
   --dsw-accent-on-fill: rgb(251, 146, 60);
   --dsw-accent-text: rgb(194, 65, 12);
-  --dsw-accent-glow: 0 1px 3px 0 rgb(194 65 12 / 0.2), 0 4px 10px -4px rgb(194 65 12 / 0.38);
-  --dsw-accent-glow-strong: 0 1px 4px 0 rgb(194 65 12 / 0.26), 0 6px 14px -5px rgb(194 65 12 / 0.5);
 }
 
 body[data-ds-accent='teal'] {
@@ -305,8 +305,6 @@ body[data-ds-accent='teal'] {
   --dsw-accent-900: rgb(21, 44, 42);
   --dsw-accent-on-fill: rgb(45, 212, 191);
   --dsw-accent-text: rgb(15, 118, 110);
-  --dsw-accent-glow: 0 1px 3px 0 rgb(15 118 110 / 0.2), 0 4px 10px -4px rgb(15 118 110 / 0.38);
-  --dsw-accent-glow-strong: 0 1px 4px 0 rgb(15 118 110 / 0.26), 0 6px 14px -5px rgb(15 118 110 / 0.5);
 }
 
 body[data-ds-accent='pink'] {
@@ -321,8 +319,6 @@ body[data-ds-accent='pink'] {
   --dsw-accent-900: rgb(56, 27, 44);
   --dsw-accent-on-fill: rgb(244, 114, 182);
   --dsw-accent-text: rgb(190, 24, 93);
-  --dsw-accent-glow: 0 1px 3px 0 rgb(190 24 93 / 0.2), 0 4px 10px -4px rgb(190 24 93 / 0.38);
-  --dsw-accent-glow-strong: 0 1px 4px 0 rgb(190 24 93 / 0.26), 0 6px 14px -5px rgb(190 24 93 / 0.5);
 }
 
 body[data-ds-accent='red'] {
@@ -337,8 +333,6 @@ body[data-ds-accent='red'] {
   --dsw-accent-900: rgb(52, 26, 26);
   --dsw-accent-on-fill: rgb(242, 90, 90);
   --dsw-accent-text: rgb(200, 30, 30);
-  --dsw-accent-glow: 0 1px 3px 0 rgb(200 30 30 / 0.2), 0 4px 10px -4px rgb(200 30 30 / 0.38);
-  --dsw-accent-glow-strong: 0 1px 4px 0 rgb(200 30 30 / 0.26), 0 6px 14px -5px rgb(200 30 30 / 0.5);
 }
 
 body[data-ds-accent='amber'] {
@@ -353,8 +347,6 @@ body[data-ds-accent='amber'] {
   --dsw-accent-900: rgb(52, 39, 17);
   --dsw-accent-on-fill: rgb(251, 191, 36);
   --dsw-accent-text: rgb(180, 83, 9);
-  --dsw-accent-glow: 0 1px 3px 0 rgb(180 83 9 / 0.2), 0 4px 10px -4px rgb(180 83 9 / 0.38);
-  --dsw-accent-glow-strong: 0 1px 4px 0 rgb(180 83 9 / 0.26), 0 6px 14px -5px rgb(180 83 9 / 0.5);
 }
 
 /*
@@ -397,9 +389,7 @@ body[data-ds-dark-theme][data-ds-accent='amber'] {
  * 更高的特异性——否则浅色模式里那些彩色光晕会在深色模式下反覆盖回来。
  */
 body[data-ds-dark-theme][data-ds-accent] {
-  --dsw-accent-glow: 0 1px 3px 0 rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.06),
     0 4px 12px -4px rgb(0 0 0 / 0.5);
-  --dsw-accent-glow-strong: 0 1px 4px 0 rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.1),
     0 6px 16px -5px rgb(0 0 0 / 0.6);
 }
 

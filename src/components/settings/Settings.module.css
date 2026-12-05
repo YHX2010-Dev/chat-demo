@@ -198,16 +198,16 @@
   /* 选中：带色光晕的阴影，光晕随强调色变化 */
   &.themeOptionSelected {
     background-color: var(--dsw-alias-button-ghost-active-fill);
-    box-shadow: var(--dsw-accent-glow-strong);
+    box-shadow: var(--dsw-shadow-control-strong);
     color: var(--dsw-alias-brand-text);
   }
 
   &:focus-visible {
-    box-shadow: var(--dsw-accent-glow-strong);
+    box-shadow: var(--dsw-shadow-control-strong);
   }
 
   &.themeOptionSelected:focus-visible {
-    box-shadow: var(--dsw-accent-glow-strong);
+    box-shadow: var(--dsw-shadow-control-strong);
   }
 }
 
@@ -298,9 +298,10 @@
 /* 选中：色块放大 + 该颜色自身的柔光。不再套背景色硬环（那看着就是一圈边框） */
 .accentOptionSelected .accentSwatch {
   transform: scale(1.2);
+  /* 投影用中性色：阴影不应该随强调色变化，选中态靠放大与白色描边表达 */
   box-shadow:
     inset 0 0 0 1px rgb(0 0 0 / 0.12),
-    0 2px 8px -1px var(--dsw-accent-500);
+    0 2px 8px -1px rgb(0 0 0 / 0.24);
 }
 
 .apiKey {
@@ -355,7 +356,7 @@
 
   /* 聚焦时换成强调色柔光，与主题选项的处理方式统一 */
   &:focus-within {
-    box-shadow: var(--dsw-accent-glow-strong);
+    box-shadow: var(--dsw-shadow-control-strong);
   }
 
   input {
