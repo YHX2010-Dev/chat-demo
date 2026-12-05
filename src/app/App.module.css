@@ -49,17 +49,27 @@
 }
 
 /*
- * 缩小的 frame 之外要有一层暗底，否则缩完只剩一圈同色的空隙，看不出层次。
- * 固定在视口上、且在 frame 之前，靠文档顺序落在 frame 下面，不跟着缩放。
+ * frame 之外的一层底，固定不跟着位移。
+ *
+ * 抽屉打开时主界面右移 261px，右侧会露出 261px 缺口——
+ * 这一层就用它填（平时透明不可见）；设置面板的暗底也靠它。
+ * 固定在视口上、且在 frame 之前，靠文档顺序落在 frame 下面。
  */
 .backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgb(0 0 0 / 0.55);
+  background-color: var(--dsw-alias-bg-base);
   opacity: 0;
   pointer-events: none;
   /* 与底部面板同长短，暗底和面板一起完成 */
   transition: opacity var(--ds-duration-sheet) var(--ds-ease-out);
+}
+
+/* 抽屉打开：露出的一侧是抽屉所在的背景，不是暗色遮罩 */
+:global(body[data-ds-occluded='sider']) .backdrop {
+  background-color: var(--dsw-alias-bg-base);
+  opacity: 1;
+  transition-duration: var(--ds-duration-drawer);
 }
 
 .main {
@@ -92,6 +102,8 @@
 }
 
 :global(body[data-ds-occluded='sheet']) .backdrop {
+  /* 设置面板下是真正的暗底，与抽屉露出的一侧不同 */
+  background-color: rgb(0 0 0 / 0.55);
   opacity: 1;
 }
 
@@ -101,26 +113,30 @@
  */
 @media not all and (min-width: 768px) {
   /*
-   * 设置面板打开：整个应用（含还没收起的抽屉）作为一个整体后退，
-   * 抽屉不能自己先关掉——那样层次就断了。
+   * 设置面板打开：主界面原地不动，只压暗。
+   *
+   * 与 DeepSeek iOS 一致——设置是从底部盖上来的一层，
+   * 底下的界面不该跟着缩小后退（那样像是页面被推走了）。
+   * 层次改由面板自身的圆角、投影和遮罩表达。
    */
-  :global(body[data-ds-occluded='sheet']) .frame {
+
+  /*
+   * 抽屉打开：主界面整体右移，让出左侧抽屉的位置。
+   * 点右侧露出的区域即可关闭（判定见 App.tsx）。
+   */
+  :global(body[data-ds-occluded='sider']) .frame {
     overflow: hidden;
-    border-radius: 18px;
-    transform: scale(0.94);
-    box-shadow: 0 18px 48px rgb(0 0 0 / 0.32);
-    /* 提前提升为合成层，缩放全程不触碰主线程 */
+    transform: translateX(var(--ds-mobile-sider-width));
+    /* 左侧交界用投影分出层次，方向与抽屉自身的相反 */
+    box-shadow: -8px 0 32px rgb(0 0 0 / 0.24);
     will-change: transform;
   }
 
-  /*
-   * 深色下画布与抽屉都接近纯黑，单靠投影分不出层。
-   * 补一圈 1px 亮边——暗色界面里边缘高光比投影更能表达层次。
-   */
-  :global(body[data-ds-dark-theme][data-ds-occluded='sheet']) .frame {
+  /* 深色下投影几乎看不见，改用左缘亮边标出交界 */
+  :global(body[data-ds-dark-theme][data-ds-occluded='sider']) .frame {
     box-shadow:
-      0 0 0 1px rgb(255 255 255 / 0.09),
-      0 18px 48px rgb(0 0 0 / 0.55);
+      -1px 0 0 rgb(255 255 255 / 0.07),
+      -8px 0 32px rgb(0 0 0 / 0.4);
   }
 }
 
