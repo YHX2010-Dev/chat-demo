@@ -26,6 +26,12 @@ export const Modal = ({
   mainClassName,
   /** 移动端改为从底部弹出的面板；桌面端仍居中显示 */
   mobileSheet = false,
+  /**
+   * 是否可见。默认 true（挂载即显示）。
+   * 传 false 时组件保持挂载但 display:none ——
+   * 供需要预挂载、消除首次打开渲染开销的场景使用。
+   */
+  open = true,
   onClose,
 }: {
   title: ReactNode
@@ -37,6 +43,7 @@ export const Modal = ({
   /** 内容区的 class */
   mainClassName?: string
   mobileSheet?: boolean
+  open?: boolean
   onClose: () => void
 }) => {
   const t = useTranslate()
@@ -58,12 +65,12 @@ export const Modal = ({
   const [entered, setEntered] = useState(false)
   const sheetRef = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
-    if (!sheet) {
+    if (!sheet || !open) {
       return
     }
     void sheetRef.current?.getBoundingClientRect()
     setEntered(true)
-  }, [sheet])
+  }, [sheet, open])
 
   /*
    * 底部面板打开期间，让背后的内容同步后退（缩小 + 压暗）。
@@ -73,12 +80,12 @@ export const Modal = ({
    * 背景要等面板滑完了才开始放大，看起来就是"晚一步"。
    */
   useLayoutEffect(() => {
-    if (!sheet) {
+    if (!sheet || !open) {
       return
     }
     addOverlayLayer('sheet')
     return () => removeOverlayLayer('sheet')
-  }, [sheet])
+  }, [sheet, open])
 
   /*
    * 退场：先播放淡出/缩小，动画结束后再通知父组件卸载。
@@ -105,7 +112,28 @@ export const Modal = ({
   }, [exitMs])
   useEffect(() => () => window.clearTimeout(closeTimer.current), [])
 
+  /*
+   * 预挂载场景：不可见时复位成收起状态并清掉退场标记，
+   * 否则下一次打开会以「正在退场」的样子出现。
+   */
+  useLayoutEffect(() => {
+    if (!open) {
+      setEntered(false)
+      return
+    }
+    leavingRef.current = false
+    setLeaving(false)
+  }, [open])
+
+  /*
+   * Esc 只关闭当前可见的最上层弹窗。
+   * 预挂载的弹窗不可见时不能参与排队——否则它会被当成"最上层"，
+   * 在没有其它弹窗时按 Esc 会去关闭一个看不见的弹窗。
+   */
   useEffect(() => {
+    if (!open) {
+      return
+    }
     const token = {}
     openModals.push(token)
     const onKeyDown = (event: KeyboardEvent) => {
@@ -118,11 +146,17 @@ export const Modal = ({
       openModals.splice(openModals.indexOf(token), 1)
       document.removeEventListener('keydown', onKeyDown)
     }
-  }, [requestClose])
+  }, [requestClose, open])
 
   return createPortal(
     <div
-      className={clsx(styles.overlay, sheet && styles.overlaySheet, leaving && styles.overlayLeaving)}
+      className={clsx(
+        styles.overlay,
+        sheet && styles.overlaySheet,
+        leaving && styles.overlayLeaving,
+        // 预挂载时不可见：保留挂载、不占位、不拦截点击
+        !open && styles.hidden
+      )}
       onMouseDown={(event) => event.target === event.currentTarget && requestClose()}
     >
       <div

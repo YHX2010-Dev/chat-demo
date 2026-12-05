@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   IconDarkOutline16,
   IconDataOutline16,
@@ -39,12 +39,40 @@ import { closeSettings, useSettingsDialog, type SettingsSection } from './settin
 import styles from './Settings.module.css'
 
 /**
- * 设置弹窗：分「通用设置」（主题、语言、朗读音色、位置）与「数据管理」（API Key、导入、导出、删除）。
- * 桌面端为居中弹窗、左侧导航；移动端为底部弹层、导航横排在内容上方
+ * 设置弹窗。桌面端为居中弹窗、左侧导航；移动端为底部弹层、导航横排在内容上方。
+ *
+ * 空闲时预挂载：这套表单较重（主题、强调色、下拉、API Key、历史导入导出），
+ * 每次打开都现场渲染会让动画起步晚 40ms 左右，与抽屉的手感对不上。
+ * 用 requestIdleCallback 在首屏渲染之后悄悄挂好，首次打开就只剩一次类名切换。
+ * 预挂载会保留表单状态（当前分组、正在输入的 API Key），所以打开时仍按调用方
+ * 指定的分组同步一次。
  */
 export const SettingsDialog = () => {
   const open = useSettingsDialog((state) => state.open)
-  return open ? <SettingsContent /> : null
+  const [warm, setWarm] = useState(false)
+
+  useEffect(() => {
+    if (warm || open) {
+      return
+    }
+    // 首屏空闲后预热；没有 requestIdleCallback 的浏览器退化为延时
+    const idle = window.requestIdleCallback?.(() => setWarm(true))
+    const timer =
+      idle === undefined ? window.setTimeout(() => setWarm(true), 1200) : undefined
+    return () => {
+      if (idle !== undefined) {
+        window.cancelIdleCallback?.(idle)
+      }
+      if (timer !== undefined) {
+        window.clearTimeout(timer)
+      }
+    }
+  }, [warm, open])
+
+  if (!warm && !open) {
+    return null
+  }
+  return <SettingsContent open={open} />
 }
 
 const sections: { value: SettingsSection; label: TranslationKey; icon: ReactNode }[] = [
@@ -56,11 +84,17 @@ const sections: { value: SettingsSection; label: TranslationKey; icon: ReactNode
   { value: 'data', label: 'settingDialogAsideDataOptionLabel', icon: <IconDataOutline16 /> },
 ]
 
-const SettingsContent = () => {
+const SettingsContent = ({ open }: { open: boolean }) => {
   const t = useTranslate()
   const isMobile = useIsMobile()
   // 打开时按调用方指定的分组选中，之后在弹窗内切换
   const [section, setSection] = useState(() => useSettingsDialog.getState().section)
+  // 预挂载后组件不再重新挂载，打开时要主动同步一次调用方指定的分组
+  useEffect(() => {
+    if (open) {
+      setSection(useSettingsDialog.getState().section)
+    }
+  }, [open])
   // 切换分组不丢失正在输入的 API Key 与导入状态
   const apiKeyEditor = useApiKeyEditor()
   const historyImport = useHistoryImport()
@@ -73,6 +107,7 @@ const SettingsContent = () => {
         title={t('settings')}
         closable
         mobileSheet
+        open={open}
         className={styles.dialog}
         mainClassName={styles.dialogMain}
         onClose={() => {

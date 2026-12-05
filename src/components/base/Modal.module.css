@@ -28,6 +28,11 @@
   }
 }
 
+/* 预挂载但不可见：保留 React 子树与 DOM，不占位、不拦截点击 */
+.hidden {
+  display: none;
+}
+
 @keyframes overlayEnter {
   from {
     opacity: 0;
