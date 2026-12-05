@@ -1,13 +1,14 @@
 import clsx from 'clsx'
 import { memo, useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import {
+  IconChevronDownOutline14,
   IconGlobeLanguageOutline14,
   IconPaperclipOutline16,
   IconSendOutline16,
   IconStopFill16,
   IconThinkOutline14,
 } from '../base/icons.js'
-import { setSearch, setThinking, useSettings } from '../../services/settings.js'
+import { setModel, setSearch, setThinking, useSettings } from '../../services/settings.js'
 import { useIsMobile } from '../../app/viewport.js'
 import { sendMessage, stopReply, useChatStore } from '../../services/chat/store.js'
 import {
@@ -22,11 +23,12 @@ import {
 } from '../../services/chat/drafts.js'
 import { stopReadAloud } from '../../services/speech/readAloud.js'
 import { IconButton } from '../base/IconButton.js'
+import { Menu } from '../base/Menu.js'
 import { Tooltip } from '../base/Tooltip.js'
 import { ensureApiKey } from '../settings/settingsDialogState.js'
 import { DragMask, useFileDrop } from './DragMask.js'
 import { showToast } from '../base/toastState.js'
-import { ACCEPT, useUploads } from '../../services/attachments.js'
+import { ACCEPT, MAX_COUNT, MAX_SIZE_MB, useUploads } from '../../services/attachments.js'
 import { DraftAttachments } from './DraftAttachments.js'
 import { useVoiceInput } from './useVoiceInput.js'
 import { VoiceButton } from './VoiceButton.js'
@@ -39,6 +41,43 @@ export const ChatInput = memo(function ChatInput({ sessionId }: { sessionId: str
   // 切换目标时释放录音、转写和 DOM 状态；文字与附件由草稿服务保留。
   return <Input key={sessionId === null ? 'new' : `session:${sessionId}`} sessionId={sessionId} />
 })
+
+/**
+ * 模型选择。外观与旁边的开关一致（同高度、同圆角的药丸），
+ * 但它是下拉而不是开关，所以右侧带一个折角。
+ *
+ * 选项来自 ChatModel 的联合类型，不动态拉取 /models：
+ * 只有这两个型号是接口确认支持的，其余情况无从校验。
+ */
+const ModelPicker = () => {
+  const t = useTranslate()
+  const model = useSettings((state) => state.model)
+  const label = model === 'deepseek-v4-pro' ? t('modelProOption') : t('modelFlashOption')
+  const hint = model === 'deepseek-v4-pro' ? t('modelProHint') : t('modelFlashHint')
+  return (
+    <Menu
+      options={[
+        { key: 'flash', label: t('modelFlashOption'), icon: null, onSelect: () => setModel('deepseek-flash') },
+        { key: 'pro', label: t('modelProOption'), icon: null, onSelect: () => setModel('deepseek-v4-pro') },
+      ]}
+    >
+      {({ toggle }) => (
+        <Tooltip content={hint}>
+          <button
+            type="button"
+            className={clsx(styles.toggle, styles.modelToggle)}
+            aria-label={t('modelPickerLabel')}
+            aria-haspopup="menu"
+            onClick={toggle}
+          >
+            <span className={styles.toggleLabel}>{label}</span>
+            <IconChevronDownOutline14 />
+          </button>
+        </Tooltip>
+      )}
+    </Menu>
+  )
+}
 
 const Input = ({ sessionId }: { sessionId: string | null }) => {
   const t = useTranslate()
@@ -201,8 +240,9 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         </div>
       </div>
       <div className={styles.functionRow}>
-        {/* 深度思考 / 智能搜索开关，tooltip 在按钮上方 */}
+        {/* 模型选择 + 深度思考 / 智能搜索开关，tooltip 在按钮上方 */}
         <div ref={togglesRef} className={styles.toggles}>
+          <ModelPicker />
           <Tooltip content={t('deactivatedThinkTooltip')}>
             <button
               type="button"
@@ -246,7 +286,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
             size="m"
             tone="primary"
             icon={<IconPaperclipOutline16 />}
-            tooltip={t('uploadFile')}
+            tooltip={t('uploadFileHint', { size: MAX_SIZE_MB, count: MAX_COUNT })}
             disabled={importingHistory}
             onClick={() => ensureApiKey() && fileInputRef.current?.click()}
           />

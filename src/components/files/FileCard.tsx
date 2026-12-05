@@ -15,6 +15,7 @@ export const FileCard = ({
   name,
   size,
   status = 'done',
+  progress,
   error,
   onRetry,
   onRemove,
@@ -23,6 +24,8 @@ export const FileCard = ({
   name: string
   size: number
   status?: 'uploading' | 'done' | 'error'
+  /** 上传进度（0~100）；拿不到时省略，退回转圈 */
+  progress?: number
   error?: string
   onRetry?: () => void
   onRemove?: () => void
@@ -34,7 +37,10 @@ export const FileCard = ({
   let description = [ext, formatSize(size)].filter(Boolean).join(' ')
   if (status === 'uploading') {
     icon = <span className={styles.spinner} />
-    description = t('uploadFileStatusUploading')
+    description =
+      progress === undefined
+        ? t('uploadFileStatusUploading')
+        : t('uploadFileProgress', { percent: progress })
   } else if (status === 'error') {
     // 不可重试（过大、格式不支持）时保留文件图标并显示原因
     if (onRetry) {

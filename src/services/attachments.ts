@@ -122,6 +122,7 @@ const next = () => {
 /** 排队上传，最多同时上传 MAX_CONCURRENT 个；排队期间中止的任务不会发出请求 */
 const enqueueUpload = (
   apiKey: string,
+  id: string,
   file: Blob,
   name: string,
   isImage: boolean,
@@ -135,7 +136,19 @@ const enqueueUpload = (
       }
       try {
         const body = file instanceof File ? file : new File([file], name, { type: file.type })
-        resolve((await uploadFile(apiKey, body, getUploadPurpose(name, isImage), signal)).id)
+        resolve(
+          (
+            await uploadFile(apiKey, body, getUploadPurpose(name, isImage), signal, (ratio) => {
+              // 只在百分比变化时更新，避免每个进度事件都触发一次渲染
+              const percent = Math.round(ratio * 100)
+              const task = useUploads.getState().tasks[id]
+              if (task?.status === 'uploading' && task.progress === percent) {
+                return
+              }
+              setTask(id, { status: 'uploading', progress: percent })
+            })
+          ).id
+        )
       } catch (error) {
         reject(error)
       }
@@ -149,7 +162,7 @@ const enqueueUpload = (
  * 任务只在内存里，历史附件补传未完成时，刷新后会在下次请求前重新上传。
  */
 export type UploadTask =
-  | { status: 'uploading' }
+  | { status: 'uploading'; progress?: number }
   | { status: 'done'; serverId: string }
   | { status: 'error'; error: TranslationMessage; retryable: boolean }
 
@@ -180,7 +193,7 @@ export const uploadAttachment = (
   }
   const controller = new AbortController()
   setTask(id, { status: 'uploading' })
-  const promise = enqueueUpload(apiKey, blob, name, isImage, controller.signal)
+  const promise = enqueueUpload(apiKey, id, blob, name, isImage, controller.signal)
     .then((serverId) => {
       setTask(id, { status: 'done', serverId })
       return serverId

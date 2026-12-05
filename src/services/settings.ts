@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { TtsVoice } from './api/speech.js'
+import type { ChatModel } from './api/types.js'
 import { normalizeLocation, type UserLocation } from './location.js'
 
 export type Locale = 'zh-CN' | 'en-US'
@@ -29,6 +30,8 @@ type Settings = {
   ttsVoice: TtsVoice
   thinking: boolean
   search: boolean
+  /** 生成所用的模型；默认 flash（同时支持深度思考与图片输入） */
+  model: ChatModel
   siderCollapsed: boolean
 }
 
@@ -41,6 +44,7 @@ const KEYS = {
   ttsVoice: 'chat-demo:tts-voice',
   thinking: 'chat-demo:thinking',
   search: 'chat-demo:search',
+  model: 'chat-demo:model',
   siderCollapsed: 'chat-demo:sider-collapsed',
 } as const
 
@@ -133,6 +137,12 @@ const initialAccentColor = (): AccentColor => {
 /** 未保存过时使用服务端默认音色 stella（海星） */
 const initialTtsVoice = (): TtsVoice => (read(KEYS.ttsVoice) === 'tide' ? 'tide' : 'stella')
 
+/** 未保存过时用 flash：它同时支持深度思考与图片输入 */
+const initialModel = (): ChatModel => {
+  const saved = read(KEYS.model)
+  return saved === 'deepseek-v4-pro' ? 'deepseek-v4-pro' : 'deepseek-flash'
+}
+
 export const useSettings = create<Settings>(() => ({
   apiKey: read(KEYS.apiKey),
   locale: initialLocale(),
@@ -142,6 +152,7 @@ export const useSettings = create<Settings>(() => ({
   ttsVoice: initialTtsVoice(),
   thinking: read(KEYS.thinking) === 'true',
   search: read(KEYS.search) === 'true',
+  model: initialModel(),
   siderCollapsed: read(KEYS.siderCollapsed) === 'true',
 }))
 
@@ -184,6 +195,11 @@ export const setThinking = (thinking: boolean) => {
 export const setSearch = (search: boolean) => {
   write(KEYS.search, String(search))
   useSettings.setState({ search })
+}
+
+export const setModel = (model: ChatModel) => {
+  write(KEYS.model, model)
+  useSettings.setState({ model })
 }
 
 export const setSiderCollapsed = (siderCollapsed: boolean) => {

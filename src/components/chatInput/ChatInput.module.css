@@ -331,3 +331,33 @@
     cursor: not-allowed;
   }
 }
+
+/*
+ * 模型选择：与旁边的开关同一套药丸外观，只是右边多一个折角。
+ * 标签过长时整体收窄，由 .collapsedToggles 统一隐藏文字。
+ */
+.modelToggle {
+  gap: 2px;
+  padding-right: 8px;
+
+  & svg {
+    flex-shrink: 0;
+    opacity: 0.55;
+  }
+}
+/* 有真实进度时换掉转圈，直接显示百分比（tabular-nums 避免数字跳动） */
+.uploadingProgress::after {
+  content: none;
+}
+
+.progressText {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: rgb(255 255 255 / 0.92);
+}

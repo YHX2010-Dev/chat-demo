@@ -102,25 +102,63 @@ export const verifyApiKey = async (apiKey: string, signal?: AbortSignal): Promis
 /**
  * POST /anthropic/v1/files 上传附件（不设过期时间，会话里的历史附件一直可用）。
  * purpose 为 null 时不传该字段（图片）；purpose 必须排在 file 之前。
+ *
+ * 用 XHR 而不是 fetch：fetch 没有上传进度事件，而输入区需要显示进度。
+ * 错误语义与 request() 保持一致（非 2xx 解析出服务端文案、断网归为 network）。
  */
 export const uploadFile = async (
   apiKey: string,
   file: File,
   purpose: FilePurpose | null,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  onProgress?: (ratio: number) => void
 ): Promise<FileObject> => {
   const form = new FormData()
   if (purpose) {
     form.append('purpose', purpose)
   }
   form.append('file', purpose === null ? await resizeUploadImage(file, signal) : file)
-  const response = await request(`${ANTHROPIC_BASE_URL}/files`, {
-    method: 'POST',
-    headers: anthropicHeaders(apiKey, true),
-    body: form,
-    signal,
+
+  return new Promise<FileObject>((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', `${ANTHROPIC_BASE_URL}/files`)
+    for (const [header, value] of Object.entries(anthropicHeaders(apiKey, true))) {
+      xhr.setRequestHeader(header, value)
+    }
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) {
+        onProgress?.(event.loaded / event.total)
+      }
+    }
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          resolve(JSON.parse(xhr.responseText) as FileObject)
+        } catch {
+          reject(new ApiError('protocol', xhr.responseText || xhr.statusText, xhr.status))
+        }
+        return
+      }
+      let message = xhr.responseText || xhr.statusText
+      try {
+        const body: unknown = JSON.parse(xhr.responseText)
+        if (isErrorBody(body)) {
+          message = body.error.message
+        }
+      } catch {
+        // 非 JSON 响应体直接展示原文
+      }
+      reject(new ApiError('http', message, xhr.status))
+    }
+    xhr.onerror = () => reject(new ApiError('network', xhr.statusText || 'network error'))
+    xhr.onabort = () => reject(new DOMException('aborted', 'AbortError'))
+    signal?.addEventListener('abort', () => xhr.abort(), { once: true })
+    if (signal?.aborted) {
+      xhr.abort()
+      return
+    }
+    xhr.send(form)
   })
-  return (await response.json()) as FileObject
 }
 
 /** DELETE /anthropic/v1/files/{file_id} */

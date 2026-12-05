@@ -52,6 +52,8 @@ const AttachmentItem = ({
   const { image, url, link } = useFileView(item.file, item.file.name)
   const task = useUploads((state) => state.tasks[item.id] ?? UPLOADING)
   const status = task.status
+  // 有真实进度时显示百分比，拿不到（排队中、浏览器不报进度）则退回转圈
+  const progress = task.status === 'uploading' ? task.progress : undefined
   const error = task.status === 'error' ? t(task.error.key, task.error.params) : undefined
   // 过大、格式不支持等重试无效的失败只提示原因，需删除后再发送
   const retry = task.status === 'error' && task.retryable ? onRetry : undefined
@@ -66,7 +68,11 @@ const AttachmentItem = ({
       title={error ?? item.file.name}
     >
       {link && status === 'done' ? <a {...link}>{preview}</a> : preview}
-      {status === 'uploading' ? <div className={styles.uploading} /> : null}
+      {status === 'uploading' ? (
+        <div className={clsx(styles.uploading, progress !== undefined && styles.uploadingProgress)}>
+          {progress !== undefined ? <span className={styles.progressText}>{`${progress}%`}</span> : null}
+        </div>
+      ) : null}
       {failed && retry ? (
         <Tooltip content={retryLabel}>
           <button type="button" className={styles.failed} aria-label={retryLabel} onClick={retry}>
@@ -94,6 +100,7 @@ const AttachmentItem = ({
       name={item.file.name}
       size={item.file.size}
       status={status}
+      progress={progress}
       link={link}
       error={error}
       onRetry={retry}
