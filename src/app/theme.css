@@ -331,32 +331,32 @@ body[data-ds-accent='pink'] {
   --dsw-accent-text: rgb(190, 24, 93);
 }
 
-body[data-ds-accent='red'] {
-  --dsw-accent-50: rgb(254, 240, 240);
-  --dsw-accent-100: rgb(253, 221, 221);
-  --dsw-accent-300: rgb(247, 163, 163);
-  --dsw-accent-400: rgb(242, 90, 90);
-  --dsw-accent-450: rgb(232, 69, 69);
-  --dsw-accent-500: rgb(200, 30, 30);
-  --dsw-accent-600: rgb(168, 24, 24);
-  --dsw-accent-800: rgb(69, 34, 34);
-  --dsw-accent-900: rgb(52, 26, 26);
-  --dsw-accent-on-fill: rgb(242, 90, 90);
-  --dsw-accent-text: rgb(200, 30, 30);
+body[data-ds-accent='cyan'] {
+  --dsw-accent-50: rgb(236, 250, 253);
+  --dsw-accent-100: rgb(207, 243, 250);
+  --dsw-accent-300: rgb(140, 216, 233);
+  --dsw-accent-400: rgb(56, 189, 215);
+  --dsw-accent-450: rgb(32, 170, 197);
+  --dsw-accent-500: rgb(14, 116, 144);
+  --dsw-accent-600: rgb(11, 94, 118);
+  --dsw-accent-800: rgb(23, 51, 64);
+  --dsw-accent-900: rgb(18, 40, 51);
+  --dsw-accent-on-fill: rgb(103, 232, 249);
+  --dsw-accent-text: rgb(14, 116, 144);
 }
 
-body[data-ds-accent='amber'] {
-  --dsw-accent-50: rgb(255, 249, 232);
-  --dsw-accent-100: rgb(253, 239, 201);
-  --dsw-accent-300: rgb(249, 214, 122);
-  --dsw-accent-400: rgb(251, 191, 36);
-  --dsw-accent-450: rgb(240, 173, 15);
-  --dsw-accent-500: rgb(180, 83, 9);
-  --dsw-accent-600: rgb(148, 67, 7);
-  --dsw-accent-800: rgb(69, 52, 24);
-  --dsw-accent-900: rgb(52, 39, 17);
-  --dsw-accent-on-fill: rgb(251, 191, 36);
-  --dsw-accent-text: rgb(180, 83, 9);
+body[data-ds-accent='olive'] {
+  --dsw-accent-50: rgb(248, 250, 233);
+  --dsw-accent-100: rgb(238, 243, 208);
+  --dsw-accent-300: rgb(200, 214, 130);
+  --dsw-accent-400: rgb(168, 190, 74);
+  --dsw-accent-450: rgb(150, 172, 52);
+  --dsw-accent-500: rgb(95, 110, 20);
+  --dsw-accent-600: rgb(76, 89, 14);
+  --dsw-accent-800: rgb(48, 54, 26);
+  --dsw-accent-900: rgb(38, 43, 20);
+  --dsw-accent-on-fill: rgb(190, 210, 110);
+  --dsw-accent-text: rgb(95, 110, 20);
 }
 
 /*
@@ -381,26 +381,11 @@ body[data-ds-dark-theme][data-ds-accent='teal'] {
 body[data-ds-dark-theme][data-ds-accent='pink'] {
   --dsw-accent-text: rgb(244, 114, 182);
 }
-body[data-ds-dark-theme][data-ds-accent='red'] {
-  --dsw-accent-text: rgb(242, 90, 90);
+body[data-ds-dark-theme][data-ds-accent='cyan'] {
+  --dsw-accent-text: rgb(56, 189, 215);
 }
-body[data-ds-dark-theme][data-ds-accent='amber'] {
-  --dsw-accent-text: rgb(251, 191, 36);
-}
-
-/*
- * 深色模式下所有强调色统一使用「中性立体阴影」。
- *
- * 彩色光晕（高不透明度 + 大模糊）落在深色背景上会糊成一团雾，缺少清晰的
- * 边缘与立体感；黑白方案那套「深投影 + 顶边微高光」才是干净的"浮起"。
- * 强调色改由填充色和文字色体现。
- *
- * 选择器用 [data-ds-accent]（属性存在即可）以获得比 body[data-ds-accent='x']
- * 更高的特异性——否则浅色模式里那些彩色光晕会在深色模式下反覆盖回来。
- */
-body[data-ds-dark-theme][data-ds-accent] {
-    0 4px 12px -4px rgb(0 0 0 / 0.5);
-    0 6px 16px -5px rgb(0 0 0 / 0.6);
+body[data-ds-dark-theme][data-ds-accent='olive'] {
+  --dsw-accent-text: rgb(190, 210, 110);
 }
 
 /*
@@ -447,17 +432,17 @@ body[data-ds-accent='pink'] {
   --dsw-surface-sidebar: rgb(255, 243, 248);
   --dsw-surface-inset: rgb(252, 235, 243);
 }
-body[data-ds-accent='red'] {
-  --dsw-surface-base: rgb(255, 248, 248);
-  --dsw-surface-layer-2: rgb(253, 239, 239);
-  --dsw-surface-sidebar: rgb(255, 243, 243);
-  --dsw-surface-inset: rgb(252, 235, 235);
+body[data-ds-accent='cyan'] {
+  --dsw-surface-base: rgb(246, 252, 254);
+  --dsw-surface-layer-2: rgb(233, 248, 252);
+  --dsw-surface-sidebar: rgb(240, 250, 253);
+  --dsw-surface-inset: rgb(226, 244, 249);
 }
-body[data-ds-accent='amber'] {
-  --dsw-surface-base: rgb(255, 253, 246);
-  --dsw-surface-layer-2: rgb(255, 249, 233);
-  --dsw-surface-sidebar: rgb(255, 251, 240);
-  --dsw-surface-inset: rgb(253, 246, 226);
+body[data-ds-accent='olive'] {
+  --dsw-surface-base: rgb(253, 253, 244);
+  --dsw-surface-layer-2: rgb(249, 250, 232);
+  --dsw-surface-sidebar: rgb(251, 252, 238);
+  --dsw-surface-inset: rgb(245, 247, 224);
 }
 
 /* 深色模式：同色相压暗，保持极低饱和，避免大面积深色显得刺眼 */
@@ -497,17 +482,17 @@ body[data-ds-dark-theme][data-ds-accent='pink'] {
   --dsw-surface-sidebar: rgb(29, 18, 24);
   --dsw-surface-inset: rgb(41, 25, 33);
 }
-body[data-ds-dark-theme][data-ds-accent='red'] {
-  --dsw-surface-base: rgb(26, 14, 14);
-  --dsw-surface-layer-2: rgb(36, 21, 21);
-  --dsw-surface-sidebar: rgb(29, 18, 18);
-  --dsw-surface-inset: rgb(41, 25, 25);
+body[data-ds-dark-theme][data-ds-accent='cyan'] {
+  --dsw-surface-base: rgb(10, 20, 25);
+  --dsw-surface-layer-2: rgb(15, 29, 36);
+  --dsw-surface-sidebar: rgb(12, 23, 29);
+  --dsw-surface-inset: rgb(19, 35, 43);
 }
-body[data-ds-dark-theme][data-ds-accent='amber'] {
-  --dsw-surface-base: rgb(25, 20, 8);
-  --dsw-surface-layer-2: rgb(34, 27, 13);
-  --dsw-surface-sidebar: rgb(28, 22, 10);
-  --dsw-surface-inset: rgb(39, 31, 15);
+body[data-ds-dark-theme][data-ds-accent='olive'] {
+  --dsw-surface-base: rgb(19, 20, 12);
+  --dsw-surface-layer-2: rgb(27, 29, 17);
+  --dsw-surface-sidebar: rgb(22, 24, 14);
+  --dsw-surface-inset: rgb(33, 35, 20);
 }
 
 body {

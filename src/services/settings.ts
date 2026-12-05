@@ -8,7 +8,16 @@ export type Locale = 'zh-CN' | 'en-US'
 export type ThemePreference = 'light' | 'dark' | 'system'
 
 /** 强调色方案；默认无彩色（纯黑白） */
-export type AccentColor = 'mono' | 'blue' | 'violet' | 'green' | 'orange' | 'teal' | 'pink' | 'red' | 'amber'
+export type AccentColor =
+  | 'mono'
+  | 'blue'
+  | 'violet'
+  | 'green'
+  | 'teal'
+  | 'cyan'
+  | 'orange'
+  | 'olive'
+  | 'pink'
 
 /** 本机设置，存 localStorage：API Key、语言、主题、强调色、毛玻璃、位置、朗读音色、深度思考与智能搜索开关、侧边栏收起状态 */
 type Settings = {
@@ -90,25 +99,35 @@ const initialThemePreference = (): ThemePreference => {
 }
 
 /** 强调色可选值；用于持久化读回时的白名单校验 */
+/** 按色相铺开的顺序，与设置里的色块顺序一致 */
 export const ACCENT_COLORS: readonly AccentColor[] = [
   'mono',
+  'orange',
+  'olive',
+  'green',
+  'teal',
+  'cyan',
   'blue',
   'violet',
-  'green',
-  'orange',
-  'teal',
   'pink',
-  'red',
-  'amber',
 ] as const
 
 const isAccentColor = (value: string | null): value is AccentColor =>
   value !== null && (ACCENT_COLORS as readonly string[]).includes(value)
 
+/**
+ * 旧版本支持过、现已移除的强调色。
+ * 已保存的设置直接丢弃会让用户莫名其妙回到黑白，这里映射到最接近的保留色。
+ */
+const LEGACY_ACCENTS: Record<string, AccentColor> = { red: 'pink', amber: 'olive' }
+
 /** 未保存过时使用黑白（无彩色强调） */
 const initialAccentColor = (): AccentColor => {
   const saved = read(KEYS.accentColor)
-  return isAccentColor(saved) ? saved : 'mono'
+  if (isAccentColor(saved)) {
+    return saved
+  }
+  return (saved !== null && LEGACY_ACCENTS[saved]) || 'mono'
 }
 
 /** 未保存过时使用服务端默认音色 stella（海星） */

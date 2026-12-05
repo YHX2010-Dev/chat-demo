@@ -433,19 +433,61 @@ const ThemeSetting = () => {
 }
 
 /**
- * 强调色方案列表。`swatch` 是该方案在**浅色模式**下的品牌色（与 theme.css 的 -500 档对应），
- * 仅用于色块预览，不参与实际配色；实际配色由 body[data-ds-accent] 切换 token。
+ * 强调色方案列表。`swatch` 只用于色块预览，不参与实际配色，
+ * 实际配色由 body[data-ds-accent] 切换 token。
+ *
+ * 每个色块显示上下两半：上半是 -400（深色模式下的强调色），
+ * 下半是 -500（浅色模式下的主填充）。这样不切换主题也能看出两种模式下的样子。
+ *
+ * 顺序按色相铺开（橙 17° → 橄榄 70° → 绿 142° → 青 175° → 蓝青 193° →
+ * 蓝 227° → 紫 263° → 粉 335°），相邻两色至少差 30°，便于区分。
  */
-const accentOptions: { value: AccentColor; label: TranslationKey; swatch: string | null }[] = [
+const accentOptions: {
+  value: AccentColor
+  label: TranslationKey
+  swatch: { light: string; dark: string } | null
+}[] = [
   { value: 'mono', label: 'avatarMenuSettingsDialogAccentMonoOption', swatch: null },
-  { value: 'blue', label: 'avatarMenuSettingsDialogAccentBlueOption', swatch: 'rgb(43, 82, 217)' },
-  { value: 'violet', label: 'avatarMenuSettingsDialogAccentVioletOption', swatch: 'rgb(109, 40, 217)' },
-  { value: 'green', label: 'avatarMenuSettingsDialogAccentGreenOption', swatch: 'rgb(21, 128, 61)' },
-  { value: 'orange', label: 'avatarMenuSettingsDialogAccentOrangeOption', swatch: 'rgb(194, 65, 12)' },
-  { value: 'teal', label: 'avatarMenuSettingsDialogAccentTealOption', swatch: 'rgb(15, 118, 110)' },
-  { value: 'pink', label: 'avatarMenuSettingsDialogAccentPinkOption', swatch: 'rgb(190, 24, 93)' },
-  { value: 'red', label: 'avatarMenuSettingsDialogAccentRedOption', swatch: 'rgb(200, 30, 30)' },
-  { value: 'amber', label: 'avatarMenuSettingsDialogAccentAmberOption', swatch: 'rgb(180, 83, 9)' },
+  {
+    value: 'orange',
+    label: 'avatarMenuSettingsDialogAccentOrangeOption',
+    swatch: { light: 'rgb(251, 146, 60)', dark: 'rgb(194, 65, 12)' },
+  },
+  {
+    value: 'olive',
+    label: 'avatarMenuSettingsDialogAccentOliveOption',
+    swatch: { light: 'rgb(168, 190, 74)', dark: 'rgb(95, 110, 20)' },
+  },
+  {
+    value: 'green',
+    label: 'avatarMenuSettingsDialogAccentGreenOption',
+    swatch: { light: 'rgb(78, 205, 126)', dark: 'rgb(21, 128, 61)' },
+  },
+  {
+    value: 'teal',
+    label: 'avatarMenuSettingsDialogAccentTealOption',
+    swatch: { light: 'rgb(45, 212, 191)', dark: 'rgb(15, 118, 110)' },
+  },
+  {
+    value: 'cyan',
+    label: 'avatarMenuSettingsDialogAccentCyanOption',
+    swatch: { light: 'rgb(56, 189, 215)', dark: 'rgb(14, 116, 144)' },
+  },
+  {
+    value: 'blue',
+    label: 'avatarMenuSettingsDialogAccentBlueOption',
+    swatch: { light: 'rgb(103, 158, 254)', dark: 'rgb(43, 82, 217)' },
+  },
+  {
+    value: 'violet',
+    label: 'avatarMenuSettingsDialogAccentVioletOption',
+    swatch: { light: 'rgb(167, 139, 250)', dark: 'rgb(109, 40, 217)' },
+  },
+  {
+    value: 'pink',
+    label: 'avatarMenuSettingsDialogAccentPinkOption',
+    swatch: { light: 'rgb(244, 114, 182)', dark: 'rgb(190, 24, 93)' },
+  },
 ]
 
 /** 强调色项：标题下方一排色块，选中项带描边。 */
@@ -473,7 +515,14 @@ const AccentSetting = () => {
           >
             <span
               className={clsx(styles.accentSwatch, option.swatch === null && styles.accentSwatchMono)}
-              style={option.swatch === null ? undefined : { backgroundColor: option.swatch }}
+              style={
+                option.swatch === null
+                  ? undefined
+                  : {
+                      // 上浅下深：一眼看到深色模式与浅色模式下的样子
+                      background: `linear-gradient(to bottom, ${option.swatch.light} 0 50%, ${option.swatch.dark} 50% 100%)`,
+                    }
+              }
             />
           </button>
         ))}
